@@ -26,7 +26,7 @@ To shake a real phone, run `npm run phone` (it builds the finished site, which o
 
 ## Loading and size
 
-The loading screen is an SVG vine inside `index.html`, so it shows before any script. `vine.to(0.4)` moves it on and `vine.lift()` opens the page. Behind it `prepare()` in `src/three/scene.js` builds, compiles and draws every model once, then rehearses a pour and a spill. It opens after 25 seconds whatever happens, and is skipped for links to a single wine.
+The loading screen is an small SVG bunch of grapes inside `index.html`, so it shows before any script. It moves only with transforms and opacity, which keeps it smooth while the page is busy. `vine.to(0.4)` moves it on and `vine.lift()` opens the page. Behind it `prepare()` in `src/three/scene.js` builds, compiles and draws every model once, then rehearses a pour and a spill. It opens after 25 seconds whatever happens, and is skipped for links to a single wine.
 
 `npm run build` also trims unused parts out of three.js (`tools/slim-three.js`) and writes the finished text into the page (`tools/prerender.js`). If you use a new three.js feature and it only fails in the built site, look in `slim-three.js` first. The fonts in `src/fonts` hold Western European letters only; other alphabets need new font files.
 
