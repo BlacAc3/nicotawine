@@ -2,6 +2,7 @@ import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 
 import { bottlePoints } from './shapes.js'
 import { Fluid, Waves } from './fluid.js'
 import { Froth } from './jet.js'
+import { LANES } from './runs.js'
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const mix = (a, b, t) => a + (b - a) * t
@@ -208,10 +209,10 @@ export class Play {
     // widens. When it slows, the rim heals, still domed.
     const over2 = this.ml - this.cap
     if (over2 > 0) {
-      if (!this.burst && over2 > this.swell) { this.burst = true; this.gate = Math.PI / 2 + (Math.random() - 0.5) * 2.3 }
+      if (!this.burst && over2 > this.swell) { this.burst = true; this.gate0 = Math.random() * 6; this.gate = Math.PI / 2 + (Math.random() - 0.5) * 2.3 }
       if (this.burst) {
         const v = Math.min(over2, ((over2 - this.area * 0.1) * 7 + 5) * dt); this.gate += Math.sin(time * 1.7) * dt * 0.5
-        if (v > 0) { this.ml -= v; this.queue.push({ ml: v, a: this.gate, wide: clamp(0.22 + (v / dt) / 48, 0.22, 2.4), out: 9, up: -4 - (v / dt) * 0.2, lift: 0.7 * this.bulge }) }
+        if (v > 0) { this.ml -= v; this.queue.push({ ml: v, a: this.gate, wide: clamp(0.3 + (v / dt) / 60, 0.3, 1.7), brim: true }) }
         if (over2 < this.area * 0.12) { this.burst = false; this.swell = this.area * (0.2 + Math.random() * 0.1) }
       }
     }
@@ -270,7 +271,7 @@ export class Play {
   // Is anything still moving, or about to?
   busy(hero) {
     const small = (...v) => v.every((k) => Math.abs(k) < 1.5e-3)
-    return !!(this.auto || this.held || this.tapT > 0 || this.kicks || this.wiping || this.flow || this.fluid.n || this.fluid.jet.on || this.queue.length || this.waves.energy > 1e-7 || this.g.film.visible || this.froth.mesh.visible
+    return !!(this.auto || this.held || this.tapT > 0 || this.kicks || this.wiping || this.flow || this.fluid.n || this.fluid.runs.runs.length || this.fluid.jet.on || this.queue.length || this.waves.energy > 1e-7 || this.g.film.visible || this.froth.mesh.visible
       || this.ml > this.cap || !small(this.th - REST, this.thV, this.bs, this.bv * 0.1, this.gx, this.gz, this.vx * 0.1, this.vz * 0.1, this.sx, this.sz, this.wx * 0.1, this.wz * 0.1, this.shove, this.motion - (this.felt ?? 0))
       || (this.felt = this.motion, false) || (hero && !this.reduced && this.nudges < 6 && this.idle > 2.5))
   }
@@ -292,7 +293,7 @@ export class Play {
         if (o > most) { const by = Math.sign(lx) * (most - o) * c; q.x += by; p.x += by }
       } else if (q.in === 2) {
         if (p.y <= 0.06) return 3
-        if (ly > 0.3 && ly < H + 0.05 && fluid.dist(o, ly) < 0.06) return 2
+        if (ly > 0 && ly < H + 0.05 && fluid.dist(o, ly) < 0.06) return 2
       }
       return 0
     }
@@ -305,10 +306,15 @@ export class Play {
       const drop = Math.max(2, lip.y - glass.y - surface(0)), t = Math.sqrt((2 * drop) / 800), vx = clamp((this.at - 1.2 - lip.x) / t, -48, -16)
       this.exit = -vx
       jet.pour(dt, this.out, this.flow, lip, { x: -Math.sin(this.th), y: Math.cos(this.th) }, vx, 0)
+      let wet = 0, hit = null
       jet.fall(meet, (ml, x, y, vx, vy, bump, what) => {
         const speed = Math.abs(vy)
         const send = (amount, kind, low, place) => fluid.emit(amount, kind, (i, f, F) => { F.x[i] = x + (Math.random() - 0.5) * 0.3; F.y[i] = Math.max(y, low) + 0.1 + Math.random() * 0.2; F.z[i] = (Math.random() - 0.5) * 0.5; F.age[i] = kind ? 0.2 : 9; place(i, F) })
-        if (what === 2) return send(ml, 1, -9, (i, F) => { F.u[i] = vx; F.v[i] = vy * 0.6; F.w[i] = (Math.random() - 0.5) * 20 }) // down the outside of the glass
+        if (what === 2) { // it meets the outside of the glass, and runs down it as a sheet
+          const ly = c * (y - glass.y) - s * (x - glass.x), left = c * (x - glass.x) + s * (y - glass.y) < 0
+          wet += ml * 0.985; hit = { s: fluid.runs.where(ly), a: left ? Math.PI - 0.24 : 0.24, v: speed * 0.5, from: { x, y } }
+          return send(ml * 0.015, 1, -9, (i, F) => { F.u[i] = (left ? -1 : 1) * (10 + 30 * Math.random()); F.v[i] = 20 + 50 * Math.random(); F.w[i] = 20 * Math.random(); F.size[i] *= 0.6 })
+        }
         if (what === 3) { // missed: it hits the table
           send(ml * 0.14, 1, 0.1, (i, F) => { const a = Math.random() * 6.283, k = speed * (0.12 + 0.3 * Math.random()); F.u[i] = Math.cos(a) * k + vx * 0.3; F.w[i] = Math.sin(a) * k; F.v[i] = speed * (0.12 + 0.3 * Math.random()); F.size[i] *= 0.5 + 0.4 * Math.random() })
           return this.toTable(x + (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, ml * 0.86)
@@ -327,6 +333,7 @@ export class Play {
         this.toGlass(ml * (1 - splash), lx, 0, speed * mix(0.6, 1, deep) * bump * (0.22 + 1.1 * (Math.random() - 0.5)))
         if (this.ml > 8) this.froth.add(lx, 0, ml, bump * (1.2 - 0.5 * deep))
       })
+      if (wet) fluid.runs.feed('stream', wet, dt, hit.s, hit.a, hit.v, hit.from)
       jet.draw(ends)
     }
     const world = (i, F, lx, ly, lz) => { F.x[i] = glass.x + lx * c - ly * s; F.y[i] = glass.y + lx * s + ly * c; F.z[i] = glass.z + lz }
@@ -345,6 +352,13 @@ export class Play {
         })
         continue
       }
+      if (o.brim) { // over a brimming rim it goes in a few sheets, side by side, always in the same places
+        const share = []
+        let sum = 0
+        for (let k = 0; k < LANES; k++) { const off = Math.atan2(Math.sin((k / LANES) * 6.283 - o.a), Math.cos((k / LANES) * 6.283 - o.a)), f = Math.exp(-((off / o.wide) ** 2) * 1.6) * (0.3 + 0.7 * Math.sin(k * 2.4 + this.gate0) ** 2); share[k] = f > 0.16 ? f : 0; sum += share[k] }
+        share.forEach((f, k) => f && fluid.runs.feed(k, (o.ml * f) / sum, dt, 0, (k / LANES) * 6.283 + 0.12 * Math.sin(k * 5.1)))
+        continue
+      }
       fluid.emit(o.ml, 1, (i, f, F) => {
         const a = o.a + (Math.random() + Math.random() + Math.random() - 1.5) * 0.9 * o.wide, ca = Math.cos(a), sa = Math.sin(a), r = R - 0.1 + 0.2 * Math.random()
         world(i, F, ca * r, H + 0.03 + (o.lift || 0) * (0.3 + 0.7 * Math.random()), sa * r)
@@ -352,6 +366,10 @@ export class Play {
       })
     }
     queue.length = 0
+    fluid.level = glass.y + this.level
+    if (fluid.runs.runs.length) fluid.runs.step(dt, glass,
+      (ml, x, y, z) => fluid.emit(ml, 1, (i, f, F) => { F.x[i] = x + (Math.random() - 0.5) * 0.2; F.y[i] = y - 0.1; F.z[i] = z; F.u[i] = glass.u * 0.5; F.v[i] = -10; F.w[i] = 0; F.age[i] = 0.3 }),
+      (x, z, ml) => this.toTable(x, z, ml))
     if (!fluid.n) return
     const goes = dt > 0.021 ? 2 : 1, began = performance.now()
     for (let k = 0; k < goes; k++) fluid.step(Math.min(dt, 0.04) / goes, glass, {

@@ -14,17 +14,18 @@ export class Jet {
     geo.setIndex(idx)
     this.p = new BufferAttribute(new Float32Array(NODES * 6), 3).setUsage(DynamicDrawUsage)
     this.k = new BufferAttribute(new Float32Array(NODES * 8), 4).setUsage(DynamicDrawUsage)
-    geo.setAttribute('position', this.p).setAttribute('aK', this.k)
+    this.o = new BufferAttribute(new Float32Array(NODES * 2), 1).setUsage(DynamicDrawUsage)
+    geo.setAttribute('position', this.p).setAttribute('aK', this.k).setAttribute('aO', this.o)
     this.mesh = new Mesh(geo, new ShaderMaterial({
       depthTest: false, depthWrite: false, transparent: true, side: DoubleSide,
       blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, // where it bends over itself it is still one body
-      vertexShader: 'attribute vec4 aK; varying vec4 k; void main(){ k = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+      vertexShader: 'attribute vec4 aK; attribute float aO; varying vec4 k; varying float o; void main(){ k = aK; o = aO; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
       // k: across the stream, depth of wine, twist, strength
-      fragmentShader: `varying vec4 k;
+      fragmentShader: `varying vec4 k; varying float o;
         void main(){
           float x = k.x, a = max(0., 1. - x * x), c = sqrt(max(0., 1. - x * x * 1.96));
           float fold = 1. + .13 * sin(x * 2.7 + k.z) * a;
-          gl_FragColor = vec4(a * a * 1.5 * k.w, k.y * c * fold * k.w, 0., 0.);
+          vec2 f = vec2(a * a * 1.5 * k.w, k.y * c * fold * k.w); gl_FragColor = vec4(f * (1. - o), f * o);
         }`,
     }))
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = -1; stage.add(this.mesh)
@@ -68,7 +69,7 @@ export class Jet {
   draw(ends) {
     const s = this.s, P = this.p.array, K = this.k.array, runs = []
     this.on = s.length > 1
-    this.mesh.visible = this.on; this.entry.y = -99
+    this.mesh.visible = this.on; this.entry.y = -99; this.outside = this.within = false
     if (!this.on) return
     let run = null, prev = null, count = 0
     const finish = (loose) => { // a torn end closes to a round tip
@@ -80,6 +81,7 @@ export class Jet {
       const node = { x: p.x, y: p.y + wide * Math.exp(-p.a * 22), w: wide, d: Math.min(1.7, thick, wide * 2.3), tw: q.t * 7 + p.a * 16, dx: q.vx / speed, dy: p.v / speed }
       if (q.down) {
         const up = run?.at(-1)
+        if (run && q.down === 2) run.outside = true
         if (up) {
           const f = Math.min(up.y, ends(q, up.x, up.y)), m = clamp((up.y - f) / (up.y - p.y || 1))
           for (const k of ['x', 'y', 'w', 'd', 'tw']) node[k] = up[k] + (node[k] - up[k]) * m
@@ -99,6 +101,7 @@ export class Jet {
         runs.push((run = []))
         if (i < s.length - 1) run.push({ ...node, x: node.x - node.dx * 0.26, y: node.y - node.dy * 0.26, w: 0.01 }, { ...node, x: node.x - node.dx * 0.14, y: node.y - node.dy * 0.14, w: node.w * 0.55 })
       }
+      if (q.in === 2) run.outside = true
       run.push(node); count++; q.px = p.x; prev = q
     }
     // Behind the lip it runs back into the neck. The picture is cut there at the mouth of the bottle.
@@ -109,7 +112,7 @@ export class Jet {
       first.unshift(...[1.3, 0.5].map((b) => ({ ...top, x: top.x - axis.x * b, y: top.y - axis.y * b, w: w0, dx: axis.x, dy: axis.y })))
     }
     const nodes = []
-    for (const r of runs) if (r.length > 1) { if (nodes.length) nodes.push({ ...nodes.at(-1), gap: true }, { ...r[0], gap: true }); r.forEach((q, i) => { q.a = r[Math.max(0, i - 1)]; q.b = r[Math.min(r.length - 1, i + 1)]; nodes.push(q) }) }
+    for (const r of runs) if (r.length > 1) { if (nodes.length) nodes.push({ ...nodes.at(-1), gap: true }, { ...r[0], gap: true }); this[r.outside ? 'outside' : 'within'] = true; r.forEach((q, i) => { q.o = r.outside ? 1 : 0; q.a = r[Math.max(0, i - 1)]; q.b = r[Math.min(r.length - 1, i + 1)]; nodes.push(q) }) }
     if (nodes.length > NODES) nodes.length = NODES
     if (!nodes.length) { this.on = this.mesh.visible = false; return }
     const n = nodes.length
@@ -117,11 +120,11 @@ export class Jet {
       const { a = q, b = q } = q, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l, w = q.gap ? 0 : q.w * 1.36
       for (let e = 0; e < 2; e++) {
         const j = (i * 2 + e) * 3, k = (i * 2 + e) * 4, o = e ? w : -w
-        P[j] = q.x + nx * o; P[j + 1] = q.y + ny * o; P[j + 2] = 0
+        P[j] = q.x + nx * o; P[j + 1] = q.y + ny * o; P[j + 2] = 0; this.o.array[i * 2 + e] = q.o || 0
         K[k] = e ? 1 : -1; K[k + 1] = q.d; K[k + 2] = q.tw; K[k + 3] = q.gap ? 0 : clamp(q.w * 14)
       }
     })
-    this.p.needsUpdate = this.k.needsUpdate = true
+    this.p.needsUpdate = this.k.needsUpdate = this.o.needsUpdate = true
     this.geo.setDrawRange(0, (n - 1) * 6)
   }
 }

@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { glassPoints } from './shapes.js'
 import { Jet } from './jet.js'
+import { Runs } from './runs.js'
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a
@@ -71,7 +72,7 @@ export class Fluid {
         void main(){ float a = max(0., 1. - dot(q, q)); a *= a; vec2 o = vec2(a * k.z, a * k.y * k.z); gl_FragColor = k.x < .5 ? vec4(o, 0., 0.) : vec4(0., 0., o); }`,
     }))
     this.splat.frustumCulled = false
-    this.stage = new Scene(); this.stage.add(this.splat); this.jet = new Jet(this.stage)
+    this.stage = new Scene(); this.stage.add(this.splat); this.jet = new Jet(this.stage); this.runs = new Runs(this.stage)
     this.rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false })
 
     // Pass 2: read that as a surface. Bend what is behind it, tint by depth, reflect the studio.
@@ -93,10 +94,10 @@ export class Fluid {
             vec2 p1 = f(uv + k), p2 = f(uv - k), p3 = f(uv + vec2(k.x, -k.y)), p4 = f(uv + vec2(-k.x, k.y));
             vec2 all = c * .2 + (l + r + d + t + p1 + p2 + p3 + p4) * .1; float a = all.x, thick = all.y, cut = .36;
             float w = max(fwidth(a), .02), on = smoothstep(cut - w * .6, cut + w * .6, a);
-            ${layer ? '' : `// The stream comes out of the mouth of the bottle, and goes into the wine without an end.
+            // The stream comes out of the mouth of the bottle, and goes into the wine without an end.
             vec2 m = (gl_FragCoord.xy - uMouth.xy) / uJoin.z; float back = -dot(m, uMouth.zw), off = dot(m, vec2(uMouth.w, -uMouth.z));
             if (off > -.12 && off < uNeck * 1.7 && back < 2.5) on *= smoothstep(.1, -.06, back);
-            vec2 j = (gl_FragCoord.xy - uJoin.xy) / uJoin.z; float sink = 0.;
+            ${layer ? '' : `            vec2 j = (gl_FragCoord.xy - uJoin.xy) / uJoin.z; float sink = 0.;
             if (abs(j.x) < 1.3) { sink = smoothstep(.22, -.3, j.y + .1 * j.x * j.x); on *= 1. - sink; }`}
             if (on < .01) discard;
             // Rounded shoulders: the field rises like a square root from the edge.
@@ -140,9 +141,9 @@ export class Fluid {
       return m
     })
   }
-  dispose() { this.jet.dispose(); this.rt.dispose(); this.geo.dispose(); this.splat.material.dispose(); this.layers.forEach((m) => m.material.uniforms.tB.value?.dispose()) }
-  use(spec, sigma) { if (!this.walls.has(spec)) this.walls.set(spec, wall(spec)); this.dist = this.walls.get(spec); this.H = spec.H; this.lip = spec.rim + 0.12; this.u.uWine.value.fromArray(sigma) }
-  clear() { this.jet.clear(); this.n = 0; this.shrink = 1; this.carry = 0 }
+  dispose() { this.jet.dispose(); this.runs.dispose(); this.rt.dispose(); this.geo.dispose(); this.splat.material.dispose(); this.layers.forEach((m) => m.material.uniforms.tB.value?.dispose()) }
+  use(spec, sigma) { if (!this.walls.has(spec)) this.walls.set(spec, wall(spec)); this.dist = this.walls.get(spec); this.runs.use(spec); this.H = spec.H; this.lip = spec.rim + 0.12; this.u.uWine.value.fromArray(sigma) }
+  clear() { this.jet.clear(); this.runs.clear(); this.n = 0; this.shrink = 1; this.carry = 0 }
 
   // Release `ml` of wine. `place(i)` sets where each particle starts and how it moves.
   emit(ml, kind, place) {
@@ -296,7 +297,7 @@ export class Fluid {
       if (kind[i]) {
         // Wine on the far side of the bowl is hidden by the wine in it.
         const ly = y[i] - glass.y, lz = z[i] - glass.z
-        if (ly > this.H * 0.45 && ly < this.H + 0.2 && lz < 0.3 && Math.hypot(x[i] - glass.x, lz) < 5.4) r *= clamp((lz + 0.5) / 0.8)
+        if (ly > this.H * 0.45 && y[i] < this.level && lz < 0 && Math.hypot(x[i] - glass.x, lz) < 5.4) r *= clamp((lz + 1.4) / 0.9)
         outer++
       } else {
         inner++
@@ -308,9 +309,11 @@ export class Fluid {
       P[b] = x[i] + shiftX; P[b + 1] = y[i] + shiftY; P[b + 2] = z[i]; P[b + 3] = r
       V[b] = this.u[i]; V[b + 1] = this.v[i]; V[b + 2] = this.w[i]; V[b + 3] = kind[i] + Math.min(0.49, (this.ml[i] / 2) * this.shrink)
     }
-    this.layers[0].visible = inner > 0 || this.jet.on; this.layers[1].visible = outer > 0
+    const { runs } = this; runs.draw(glass, this.level, this.shrink)
+    if (runs.on) for (let i = 0; i < 3; i++) { B[1][i] = Math.min(B[1][i], runs.box[i]); B[1][i + 3] = Math.max(B[1][i + 3], runs.box[i + 3]) }
+    this.layers[0].visible = inner > 0 || (this.jet.on && this.jet.within); this.layers[1].visible = outer > 0 || runs.on || (this.jet.on && this.jet.outside)
     this.splat.visible = n > 0
-    if (!n && !this.jet.on) return
+    if (!n && !this.jet.on && !runs.on) return
     this.aP.clearUpdateRanges(); this.aV.clearUpdateRanges(); this.aP.addUpdateRange(0, n * 4); this.aV.addUpdateRange(0, n * 4)
     this.aP.needsUpdate = this.aV.needsUpdate = true; this.geo.instanceCount = n
     const s = renderer.getDrawingBufferSize(this.s ||= new Vector2()), k = Math.min(1, 1500 / Math.max(s.x, s.y)), W = Math.round(s.x * k), H = Math.round(s.y * k)
@@ -318,7 +321,7 @@ export class Fluid {
     this.u.uRes.value.copy(s); this.u.uTexel.value.set(1 / W, 1 / H); this.u.uR.value = scale * renderer.getPixelRatio() * k * 0.5
     const { jet } = this, flat = (p) => { const q = (this.q ||= new Vector3()).copy(p).project(camera); return [(q.x * 0.5 + 0.5) * s.x, (q.y * 0.5 + 0.5) * s.y] }
     this.u.uMouth.value.set(...flat(jet.mouth), jet.on ? jet.axis.x : 0, jet.on ? jet.axis.y : 0); this.u.uJoin.value.set(...flat(jet.entry), scale * renderer.getPixelRatio(), 0)
-    if (jet.on) { const p = jet.p.array, m = (jet.geo.drawRange.count / 6 + 1) * 2; for (let i = 0; i < m; i++) grow(B[0], p[i * 3], p[i * 3 + 1], 0, 0.2) }
+    if (jet.on) { const p = jet.p.array, m = (jet.geo.drawRange.count / 6 + 1) * 2; for (let i = 0; i < m; i++) grow(B[jet.o.array[i]], p[i * 3], p[i * 3 + 1], 0, 0.2) }
     for (let i = 0; i < 2; i++) if (this.layers[i].visible) this.bound(i, camera, s.x, s.y, B[i], scale * renderer.getPixelRatio())
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.stage, camera); renderer.setRenderTarget(null)
   }
