@@ -23,7 +23,7 @@ After changing a wine or its label, run `npm run bottles` to redraw the wine pic
 
 Drag the bottle to pour, drag the glass to shake it. Loose wine (splashes and drops) is a small particle fluid drawn as one surface, in `src/three/fluid.js`. A shaken wave climbs the wall as a tongue; only what reaches the rim leaves it (`play.js`, `climb` and `lanes`). It uses fewer particles on slow devices. Wine that runs down the outside of the glass is one sheet, in `src/three/runs.js`. The falling stream and the froth where it lands are in `src/three/jet.js`. The film and legs left inside the glass after a shake or swirl are simulated in `src/three/film.js`. The bottle, glass and spill rules are in `src/three/play.js`, the handles and hints in `src/components/HeroPlay.jsx`, and the words under `hero.play` in `src/data/story.js`.
 
-To shake a real phone, run `npm run phone` (it builds the finished site, which opens far faster than `npm run dev`) and open the https address it prints (accept the certificate warning). Browsers only share motion with https pages; a live https site needs nothing extra. iPhones ask for permission first, so on them the hero says "Tap, then shake your phone".
+To shake a real phone, run `npm run phone` (it builds the finished site, which opens far faster than `npm run dev`) and open the https address it prints (accept the certificate warning). Browsers only share motion with https pages; a live https site needs nothing extra. iPhones ask for permission first, so on them the hero says "Tap, then shake".
 
 ## Loading and size
 

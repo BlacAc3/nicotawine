@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { story } from '../data/story.js'
 
 const copy = story.hero.play
@@ -9,6 +9,24 @@ const canFeel = touch && window.isSecureContext && 'DeviceMotionEvent' in window
 const mustAsk = canFeel && typeof DeviceMotionEvent.requestPermission === 'function'
 const still = live && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// Words that slide out of the icon beside them and back into it. New words wait until the old ones are in.
+// Plain transitions, so a quick second tap turns the movement round instead of restarting it.
+function Words({ children: text }) {
+  const [now, set] = useState({ text: '', open: false })
+  const out = useRef(false)
+  useEffect(() => {
+    let frame = 0
+    set((s) => ({ ...s, open: false }))
+    const wait = text && setTimeout(() => {
+      set({ text, open: false }) // first drawn inside the icon, then let out
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { out.current = true; set({ text, open: true }) }) })
+    }, out.current ? 240 : 0)
+    if (!text) out.current = false
+    return () => { clearTimeout(wait); cancelAnimationFrame(frame) }
+  }, [text])
+  return <span className="cue-words" data-open={now.open}><span>{now.text}</span></span>
+}
+
 // The parts of the hero you can hold. Two invisible handles follow the 3D bottle and glass, so
 // they work with a mouse, a finger and a keyboard, and the page still scrolls everywhere else.
 export default function HeroPlay({ scene, bind }) {
@@ -16,11 +34,13 @@ export default function HeroPlay({ scene, bind }) {
   const [state, setState] = useState('start')
   const [tried, setTried] = useState({ bottle: false, glass: false })
   const [feel, setFeel] = useState(canFeel && !mustAsk && !still)
-  const [shaken, setShaken] = useState(false) // the phone has moved the wine at least once
   const [off, setOff] = useState(false) // turned off by the visitor, or refused by the browser
   const [said, say] = useState('')
-  const word = said || (shaken || off ? '' : feel ? copy.phone.try : copy.phone.ask)
-  const measure = useRef(0) // frames left in which to measure the foot again
+  const nudged = useRef(false)
+  const [small, setSmall] = useState(false), [pourKnown, setPourKnown] = useState(false) // on phones the pouring note shrinks to its arrow too
+  useEffect(() => setSmall(touch), [])
+  const [known, setKnown] = useState(false) // the hint has been read or the phone shaken: from now on the icon is enough
+  const word = said || (known || off ? '' : feel ? copy.phone.try : copy.phone.ask)
   const toy = () => scene.current?.play
   const drag = useRef(null)
 
@@ -43,7 +63,7 @@ export default function HeroPlay({ scene, bind }) {
       put(bottle.current, 'aria-valuenow', Math.round((play.th * 180) / Math.PI))
       // The note sits above the shoulder of the resting bottle.
       put(pourHint.current, 'transform', `translate(${hit.note.x.toFixed(1)}px,${hit.note.y.toFixed(1)}px)`)
-      if (tick % 20 === 0 || stale-- > 0 || measure.current-- > 0) { wide = hud.current.offsetWidth; room = el.clientWidth; text = mark.current.offsetWidth }
+      if (tick % 20 === 0 || stale-- > 0) { wide = hud.current.offsetWidth; room = el.clientWidth; text = mark.current.offsetWidth }
       const left = Math.max(12, Math.min(hit.hud.x - wide / 2, room - 12 - wide))
       put(hud.current, 'transform', `translate(${left.toFixed(1)}px,${hit.hud.y.toFixed(1)}px)`)
       // The scale stands beside the resting glass and steps aside while the glass is moved.
@@ -86,7 +106,7 @@ export default function HeroPlay({ scene, bind }) {
       const push = Math.abs(raw) < 0.9 ? 0 : raw // a hand is never quite still
       p.motion = Math.max(-1.1, Math.min(1.1, slow * 0.55))
       if (push) p.shove = Math.max(-5, Math.min(5, p.shove * 0.5 - push * 0.32))
-      if (Math.abs(push) > 7) { p.used.glass = true; setShaken(true) }
+      if (Math.abs(push) > 7) { p.used.glass = true; setKnown(true) }
     }
     addEventListener('devicemotion', move)
     return () => { removeEventListener('devicemotion', move); const p = toy(); if (p) p.motion = 0 }
@@ -99,13 +119,20 @@ export default function HeroPlay({ scene, bind }) {
       const answer = await DeviceMotionEvent.requestPermission().catch(() => 'denied')
       if (answer !== 'granted') { setOff(true); return say(copy.phone.blocked) }
     }
-    setOff(false); setFeel(true); say(shaken ? copy.phone.on : '')
+    setOff(false); setFeel(true); say(known ? copy.phone.on : '')
     // A gentle nudge shows what was turned on. It is not the visitor's own shake, so the hint stays.
+    // Only the first time: tapping on and off must never spill the wine.
     const p = toy()
-    if (p) { const was = p.used.glass; p.jolt(34); p.used.glass = was }
+    if (p && !nudged.current) { nudged.current = true; const was = p.used.glass; p.jolt(34); p.used.glass = was }
   }
   useEffect(() => { if (!said) return; const t = setTimeout(say, 2600, ''); return () => clearTimeout(t) }, [said])
-  useLayoutEffect(() => { measure.current = 3 }, [word])
+
+  // The hint shows for four seconds. Where the phone must ask first, it stays until it is tapped.
+  const messy = ['spilt', 'empty', 'brim', 'generous'].includes(state), hinting = feel && !known && !messy && state !== 'start'
+  useEffect(() => { if (!hinting) return; const t = setTimeout(setKnown, 4000, true); return () => clearTimeout(t) }, [hinting])
+
+  const pouring = small && !pourKnown && state !== 'start'
+  useEffect(() => { if (!pouring) return; const t = setTimeout(setPourKnown, 4000, true); return () => clearTimeout(t) }, [pouring])
 
   const down = (what) => (e) => {
     if (e.button || !toy()) return
@@ -145,7 +172,6 @@ export default function HeroPlay({ scene, bind }) {
     if (v && toy()) { e.preventDefault(); toy().jolt(v) }
   }
 
-  const messy = ['spilt', 'empty', 'brim', 'generous'].includes(state)
   return (
     <div ref={layer} className="toy" style={{ visibility: 'hidden' }}>
       <div ref={bottle} className="grab touch-none" role="slider" tabIndex={0} aria-label={copy.bottle} aria-orientation="vertical" aria-valuemin={26} aria-valuemax={112} aria-valuenow={58}
@@ -154,7 +180,7 @@ export default function HeroPlay({ scene, bind }) {
       <span id="toy-help" className="sr-only">{copy.help}</span>
 
       <p ref={pourHint} aria-hidden="true" className="toy-note">
-        <span>{copy.pour}</span>
+        <span className="note-words" data-open={!small || pouring}><span>{copy.pour}</span></span>
         <svg viewBox="0 0 60 44" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M47 41C53 25 44 9 17 9" /><path d="M26 2 16 9l9 8" /></svg>
       </p>
 
@@ -166,22 +192,24 @@ export default function HeroPlay({ scene, bind }) {
         </div>
       </div>
 
+      <span role="status" className="sr-only">{said === copy.phone.blocked ? said : ''}</span>
       <div ref={hud} className="toy-foot">
         {messy ? (
           <button key="reset" type="button" className="cue" onClick={() => scene.current?.again()}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4.8 12.5a7.4 7.4 0 1 0 2.3-5.4L4.8 9.3M4.8 4.6v4.7h4.7" />
             </svg>
-            <span>{state === 'spilt' ? copy.wipe : copy.again}</span>
+            <Words>{state === 'spilt' ? copy.wipe : copy.again}</Words>
           </button>
         ) : state === 'start' ? null : canFeel ? (
-          // A line of words until the phone has been shaken once, then only the small icon. A tap turns it off or on and says so.
+          // A few words at first, then only the icon. A tap turns it off or on and says so for a moment.
           <button key="phone" type="button" role="switch" aria-checked={feel} aria-label={copy.phone.name} className="cue cue-phone" data-off={off} onClick={askFeel}>
             <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <g><rect x="10.500" y="6" width="11" height="20" rx="2.4" /><path d="M14.800 22.800h2.400" /></g>
-              {off ? <path d="M5 5l22 22" /> : <path d="M6.500 12c-1.300 2.600-1.300 5.400 0 8M25.500 12c1.300 2.600 1.300 5.400 0 8M3 10.500c-1.900 3.700-1.900 7.300 0 11M29 10.500c1.900 3.700 1.900 7.300 0 11" />}
+              <path className="waves" d="M6.500 12c-1.300 2.600-1.300 5.400 0 8M25.500 12c1.300 2.600 1.300 5.400 0 8M3 10.500c-1.900 3.700-1.900 7.300 0 11M29 10.500c1.900 3.700 1.900 7.300 0 11" />
+              <path className="slash" pathLength="1" d="M5 5l22 22" />
             </svg>
-            {word && <span key={word}>{word}</span>}
+            <Words>{word}</Words>
           </button>
         ) : !tried.glass ? (
           <p aria-hidden="true" className="toy-shake">

@@ -147,7 +147,10 @@
   .grab:active { cursor: grabbing; }
   .grab:focus-visible { outline: 3px dashed var(--color-claret); outline-offset: 0; }
   .toy-note { position: absolute; left: 0; top: 0; color: var(--color-claret); font-weight: 600; font-size: 1.25rem; line-height: 1.1; transition: opacity 400ms; }
-  .toy-note > span { position: absolute; left: 0; bottom: 2.6rem; white-space: nowrap; transform: translateX(-30%); }
+  .note-words { position: absolute; left: 0; bottom: 2.1rem; padding-bottom: 0.5rem; overflow: hidden; white-space: nowrap; transform: translateX(-30%); mask-image: linear-gradient(0deg, transparent, #000 0.5rem); }
+  /* The words sink into the arrow, as the ones under the glass slide into their icon. */
+  .note-words > span { display: block; transform: translateY(calc(100% + 0.5rem)); opacity: 0; transition: transform 340ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms 100ms linear; }
+  .note-words[data-open='true'] > span { transform: none; opacity: 1; transition: transform 340ms var(--ease-calm), opacity 160ms linear; }
   .toy-note svg { position: absolute; left: 0; bottom: 0; width: 3.2rem; max-width: none; }
   /* A fine engraved scale beside the bowl. The figure rides on the real level of the wine. */
   .gauge { position: absolute; left: 0; top: 0; width: 1px; background: linear-gradient(color-mix(in srgb, var(--color-ink) 45%, transparent), color-mix(in srgb, var(--color-ink) 45%, transparent)); transition: opacity 260ms; }
@@ -164,15 +167,22 @@
   .toy-shake { display: flex; align-items: center; gap: 0.6rem; color: var(--color-claret); font-weight: 600; white-space: nowrap; }
   .toy-shake svg { width: 3rem; animation: sway 1.6s ease-in-out 3; }
   @keyframes sway { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-  /* What you can do now, under the glass: wipe up, fresh glass, shake the phone. Plain words like the
-     pouring note, with a full-size touch area. Phone shake shrinks to its icon once it is known. */
-  .cue { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; color: var(--color-claret); font-size: 1.25rem; font-weight: 600; white-space: nowrap; transition: transform 160ms var(--ease-calm), color 200ms; }
-  .cue:active { transform: scale(0.95); }
-  .cue svg { width: 1.75rem; flex: none; }
+  /* What you can do now, under the glass: wipe up, fresh glass, shake the phone. The icon stays put under
+     the stem; the words slide out of it and back in. Only transforms and opacity move. */
+  .cue { pointer-events: auto; position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: var(--color-claret); transition: scale 160ms var(--ease-calm), color 240ms; }
+  .cue:active { scale: 0.95; }
+  .cue svg { width: 1.75rem; animation: arrive 300ms var(--ease-calm); }
+  .cue-words { position: absolute; left: calc(100% - 0.55rem); top: 0; height: 100%; display: flex; align-items: center; overflow: hidden; padding-left: 0.6rem; font-size: 1.25rem; font-weight: 600; white-space: nowrap; pointer-events: none; mask-image: linear-gradient(90deg, transparent, #000 0.6rem); }
+  .cue-words > span { transform: translateX(calc(-100% - 0.6rem)); opacity: 0; transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms 40ms linear; }
+  .cue-words[data-open='true'] { pointer-events: auto; }
+  .cue-words[data-open='true'] > span { transform: none; opacity: 1; transition: transform 340ms var(--ease-calm), opacity 160ms linear; }
   .cue-phone g { transform-origin: 50% 50%; animation: wiggle 700ms ease-in-out 3; }
-  .cue span { animation: arrive 300ms var(--ease-calm); }
+  .cue .waves { transform-origin: 50% 50%; transition: opacity 200ms, transform 300ms var(--ease-calm); }
+  .cue .slash { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 260ms var(--ease-calm), opacity 1ms 200ms; }
   .cue[data-off='true'] { color: var(--color-soft); }
   .cue[data-off='true'] g { animation: none; }
+  .cue[data-off='true'] .waves { opacity: 0; transform: scale(0.7); }
+  .cue[data-off='true'] .slash { stroke-dashoffset: 0; opacity: 1; transition-delay: 0s; }
   @keyframes wiggle { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
   @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
 
@@ -224,7 +234,7 @@
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: #6a0f29; }
   .shelf-item:hover img { opacity: 1; }
-  .cue:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .cue:hover .cue-words > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .btn-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
   .chip:hover:not(:has(:checked)):not([aria-pressed='true']) { background: color-mix(in srgb, currentColor 9%, transparent); }
   .bottle-link:hover img { transform: translateY(-8px); }
@@ -233,4 +243,5 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, ::before, ::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .cue-words > span, .note-words > span { transform: none; transition: opacity 160ms !important; }
 }
