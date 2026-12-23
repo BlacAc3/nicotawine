@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { shop } from '../config.js'
 
-const KEY = 'nicotine-wines-adult'
+const KEY = 'nicotawine-adult'
 const adult = () => { try { return localStorage.getItem(KEY) === 'yes' } catch { return false } }
 
 // Asked once, after the loading screen has lifted. One question, two plain answers, and a way back.

@@ -1,4 +1,4 @@
-# Nicotine Wines
+# Nicotawine
 
 React, Vite, Tailwind CSS and three.js. Every bottle, glass and object is built in code, so there are no 3D model files to download.
 

@@ -4,7 +4,7 @@ export const story = {
   hero: {
     kicker: 'Wines of every kind and rarity',
     title: 'Everything *worth opening*',
-    text: 'Nicotine Wines is a small wine company with a cellar behind it. We keep honest bottles for tonight, and rare ones for the nights you remember.',
+    text: 'Nicotawine is a small wine company with a cellar behind it. We keep honest bottles for tonight, and rare ones for the nights you remember.',
     pick: 'What are you drinking?',
     cta: 'See all wines',
     play: {
