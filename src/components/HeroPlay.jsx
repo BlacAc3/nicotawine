@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { story } from '../data/story.js'
 
 const copy = story.hero.play
@@ -16,6 +16,11 @@ export default function HeroPlay({ scene, bind }) {
   const [state, setState] = useState('start')
   const [tried, setTried] = useState({ bottle: false, glass: false })
   const [feel, setFeel] = useState(canFeel && !mustAsk && !still)
+  const [shaken, setShaken] = useState(false) // the phone has moved the wine at least once
+  const [off, setOff] = useState(false) // turned off by the visitor, or refused by the browser
+  const [said, say] = useState('')
+  const word = said || (shaken || off ? '' : feel ? copy.phone.try : copy.phone.ask)
+  const measure = useRef(0) // frames left in which to measure the foot again
   const toy = () => scene.current?.play
   const drag = useRef(null)
 
@@ -38,7 +43,7 @@ export default function HeroPlay({ scene, bind }) {
       put(bottle.current, 'aria-valuenow', Math.round((play.th * 180) / Math.PI))
       // The note sits above the shoulder of the resting bottle.
       put(pourHint.current, 'transform', `translate(${hit.note.x.toFixed(1)}px,${hit.note.y.toFixed(1)}px)`)
-      if (tick % 20 === 0 || stale-- > 0) { wide = hud.current.offsetWidth; room = el.clientWidth; text = mark.current.offsetWidth }
+      if (tick % 20 === 0 || stale-- > 0 || measure.current-- > 0) { wide = hud.current.offsetWidth; room = el.clientWidth; text = mark.current.offsetWidth }
       const left = Math.max(12, Math.min(hit.hud.x - wide / 2, room - 12 - wide))
       put(hud.current, 'transform', `translate(${left.toFixed(1)}px,${hit.hud.y.toFixed(1)}px)`)
       // The scale stands beside the resting glass and steps aside while the glass is moved.
@@ -54,9 +59,9 @@ export default function HeroPlay({ scene, bind }) {
       put(proper.current, 'transform', `translateY(${(hit.proper - hit.gauge.y).toFixed(1)}px)`)
       const n = Math.round(play.ml / 5) * 5
       if (n !== shown) { shown = n; ml.current.textContent = n }
-      const measure = play.g.style.pour
+      const pour = play.g.style.pour
       put(pourHint.current, 'opacity', play.th > 1.16 || play.used.bottle ? 0 : 1)
-      const now = play.wiping ? 'proper' : play.auto ? 'start' : play.spilt > 1.5 ? 'spilt' : play.left < 0.01 ? 'empty' : play.ml > play.cap * 0.86 ? 'brim' : play.ml > measure * 1.3 ? 'generous' : play.ml < measure * 0.8 ? 'small' : 'proper'
+      const now = play.wiping ? 'proper' : play.auto ? 'start' : play.spilt > 1.5 ? 'spilt' : play.left < 0.01 ? 'empty' : play.ml > play.cap * 0.86 ? 'brim' : play.ml > pour * 1.3 ? 'generous' : play.ml < pour * 0.8 ? 'small' : 'proper'
       if (now !== was) { was = now; stale = 8; setState(now) }
       if (play.used.bottle !== seen.current.bottle || play.used.glass !== seen.current.glass) { stale = 8; seen.current = { ...play.used }; setTried(seen.current) }
     }
@@ -81,7 +86,7 @@ export default function HeroPlay({ scene, bind }) {
       const push = Math.abs(raw) < 0.9 ? 0 : raw // a hand is never quite still
       p.motion = Math.max(-1.1, Math.min(1.1, slow * 0.55))
       if (push) p.shove = Math.max(-5, Math.min(5, p.shove * 0.5 - push * 0.32))
-      if (Math.abs(push) > 7) p.used.glass = true
+      if (Math.abs(push) > 7) { p.used.glass = true; setShaken(true) }
     }
     addEventListener('devicemotion', move)
     return () => { removeEventListener('devicemotion', move); const p = toy(); if (p) p.motion = 0 }
@@ -89,10 +94,18 @@ export default function HeroPlay({ scene, bind }) {
   // Where permission was given before, or is given freely, no button is needed.
   useEffect(() => { if (mustAsk && !still) DeviceMotionEvent.requestPermission().then((x) => x === 'granted' && setFeel(true), () => {}) }, [])
   const askFeel = async () => {
-    if (feel) return setFeel(false)
-    if (mustAsk) { try { if ((await DeviceMotionEvent.requestPermission()) !== 'granted') return } catch { return } }
-    setFeel(true)
+    if (feel) { setFeel(false); setOff(true); return say(copy.phone.off) }
+    if (mustAsk) {
+      const answer = await DeviceMotionEvent.requestPermission().catch(() => 'denied')
+      if (answer !== 'granted') { setOff(true); return say(copy.phone.blocked) }
+    }
+    setOff(false); setFeel(true); say(shaken ? copy.phone.on : '')
+    // A gentle nudge shows what was turned on. It is not the visitor's own shake, so the hint stays.
+    const p = toy()
+    if (p) { const was = p.used.glass; p.jolt(34); p.used.glass = was }
   }
+  useEffect(() => { if (!said) return; const t = setTimeout(say, 2600, ''); return () => clearTimeout(t) }, [said])
+  useLayoutEffect(() => { measure.current = 3 }, [word])
 
   const down = (what) => (e) => {
     if (e.button || !toy()) return
@@ -161,15 +174,21 @@ export default function HeroPlay({ scene, bind }) {
             </svg>
             {state === 'spilt' ? copy.wipe : copy.again}
           </button>
-        ) : state !== 'start' && !tried.glass ? (
+        ) : state === 'start' ? null : canFeel ? (
+          // A line of words until the phone has been shaken once, then only the small icon. A tap turns it off or on and says so.
+          <button key="phone" type="button" role="switch" aria-checked={feel} aria-label={copy.phone.name} className="shake" data-off={off} onClick={askFeel}>
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <g><rect x="10.500" y="6" width="11" height="20" rx="2.4" /><path d="M14.800 22.800h2.400" /></g>
+              {off ? <path d="M5 5l22 22" /> : <path d="M6.500 12c-1.300 2.600-1.300 5.400 0 8M25.500 12c1.300 2.600 1.300 5.400 0 8M3 10.500c-1.900 3.700-1.900 7.300 0 11M29 10.500c1.900 3.700 1.900 7.300 0 11" />}
+            </svg>
+            {word && <span key={word}>{word}</span>}
+          </button>
+        ) : !tried.glass ? (
           <p aria-hidden="true" className="toy-shake">
             <svg viewBox="0 0 64 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9c16-5 40-5 56-1M11 2 4 9l8 5M53 2l7 6-8 6" /></svg>
-            {feel ? copy.shakePhone : copy.shake}
+            {copy.shake}
           </p>
         ) : null}
-        {!messy && state !== 'start' && canFeel && (mustAsk ? !feel || tried.glass : tried.glass) && (
-          <button key="phone" type="button" className="toy-btn" onClick={askFeel}>{feel ? copy.stop : copy.allow}</button>
-        )}
       </div>
     </div>
   )

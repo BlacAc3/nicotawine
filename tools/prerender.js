@@ -23,8 +23,11 @@ export default function prerender() {
             ...files.filter((f) => f.endsWith('.woff2')).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${f}">`),
             ...files.filter((f) => scripts?.test(f)).map((f) => `<link rel="modulepreload" crossorigin href="/assets/${f}">`),
           ].join('')
-          const html = readFileSync(join(out, page), 'utf8')
-            .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_, href) => { used.add(href); return `<style>${readFileSync(join(out, href), 'utf8').trim()}</style>` })
+          let html = readFileSync(join(out, page), 'utf8'), css = ''
+          html = html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_, href) => { used.add(href); css += readFileSync(join(out, href), 'utf8').trim(); return '' })
+          // The loading screen has its own few styles and comes first, so it shows before the rest arrives.
+          const late = html.includes('id="vine"'), styles = `<style>${css}</style>`
+          html = html.replace(late ? '<div id="root">' : '</head>', (tag) => styles + tag)
             .replace('</head>', () => early + '</head>').replace('<div id="root"></div>', () => `<div id="root">${body}</div>`)
           writeFileSync(join(out, page), html)
         }

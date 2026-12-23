@@ -10,9 +10,7 @@ export const story = {
     play: {
       pour: 'Drag to pour',
       shake: 'Shake the glass',
-      shakePhone: 'Shake your phone',
-      allow: 'Shake your phone',
-      stop: 'Phone shake off',
+      phone: { name: 'Shake your phone to move the wine', try: 'Shake your phone', ask: 'Tap, then shake your phone', on: 'Shake is on', off: 'Shake is off', blocked: 'Your browser blocks motion' },
       bottle: 'Tilt the bottle to pour',
       glass: 'Shake the glass',
       help: 'Use the arrow keys to tilt, or Enter to pour a little.',

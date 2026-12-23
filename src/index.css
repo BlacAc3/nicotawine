@@ -169,6 +169,15 @@
     color: var(--color-ink); background: var(--color-chalk); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 26%, transparent), 0 6px 18px -8px rgb(51 37 42 / 0.45);
     transition: transform 160ms var(--ease-calm), color 160ms, background-color 160ms; animation: arrive 420ms var(--ease-calm);
   }
+  /* Phone shake: words like the pouring note, then only a small icon. The touch area stays full size. */
+  .shake { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; color: var(--color-claret); font-size: 1.25rem; font-weight: 600; white-space: nowrap; transition: transform 160ms var(--ease-calm), color 200ms; }
+  .shake:active { transform: scale(0.95); }
+  .shake svg { width: 1.75rem; flex: none; }
+  .shake svg > g { transform-origin: 50% 50%; animation: wiggle 700ms ease-in-out 3; }
+  .shake span { animation: arrive 300ms var(--ease-calm); }
+  .shake[data-off='true'] { color: var(--color-soft); }
+  .shake[data-off='true'] svg > g { animation: none; }
+  @keyframes wiggle { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
   .toy-btn svg { width: 1.4rem; color: var(--color-claret); transition: color 160ms; }
   @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
   .toy-btn:active { transform: scale(0.97); }
