@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Nicotine Wines: everyday and rare bottles, and how to serve them</title>
+    <meta name="description" content="Red, white, rosé, sparkling and fortified wines, from weeknight bottles to rare vintages. Every bottle comes with how to pour, swirl and serve it." />
+    <meta name="theme-color" content="#ebe6e1" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <style>
+      /* The loading screen. --p runs from 0 to 1 with real progress; everything else follows from it. */
+      .loading { overflow: hidden; }
+      #vine { --p: 0; --from: 0; --grown: calc(var(--from) + (1 - var(--from)) * min(1, var(--p) / 0.62)); position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #ebe6e1; transition: opacity 0.35s; }
+      html:not(.loading) #vine { opacity: 0; pointer-events: none; }
+      #vine svg { position: absolute; left: 50%; top: 50%; width: max(100vw, 62rem); height: auto; transform: translate(-50%, -52%); fill: none; stroke: #33252a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      #vine .cane { stroke-width: 6; stroke: #655459; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--grown)); }
+      #vine .stalk { stroke-width: 4; stroke: #655459; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - clamp(0, (var(--p) - 0.28) * 8, 1)); }
+      #vine .sprout { transform: scale(clamp(0, (var(--grown) - var(--at)) * 7, 1)); }
+      #vine .berry { --ripe: clamp(0, (var(--p) - 0.5 - var(--at) * 0.32) * 7, 1); transform: scale(clamp(0, (var(--p) - 0.32 - var(--at) * 0.16) * 9, 1)); fill: color-mix(in oklab, #7c1233 calc(var(--ripe) * 100%), #b3bd7c); }
+      #vine .berry path { fill: none; stroke: #fff; stroke-opacity: 0.65; }
+      @media (max-width: 62rem) { #vine { --from: 0.2; } }
+      @media (max-width: 40rem) { #vine { --from: 0.3; } }
+      @media (prefers-reduced-motion: reduce) { #vine { --from: 1; } #vine .berry { transform: none; } #vine .stalk { stroke-dashoffset: 0; } }
+    </style>
+    <noscript><style>#vine { display: none; }</style></noscript>
+  </head>
+  <body>
+    <div id="vine" role="progressbar" aria-label="Loading Nicotine Wines" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 1200 560" aria-hidden="true"><defs><g id="lf"><path d="M0 0C-9-10-30-8-44-26-42-36-52-42-60-46-48-54-50-66-52-78-38-74-30-80-24-88-16-104-6-108 0-122 6-108 16-104 24-88 30-80 38-74 52-78 50-66 48-54 60-46 52-42 42-36 44-26 30-8 9-10 0 0Z" fill="#e3dfd3"/><path d="M0 0V-104M0-14-42-42M0-14 42-42M0-40-34-68M0-40 34-68M-20-27-40-28M20-27 40-28M0-70-14-86M0-70 14-86" fill="none" stroke-width="1.5"/></g></defs><path class="cane" pathLength="1" d="M-20 177C-10 181 21 198 42 204C63 210 83 214 104 214C125 213 145 207 166 202C187 197 207 189 228 184C249 180 269 177 290 175C311 173 331 174 352 172C373 170 393 167 414 162C435 157 455 148 476 142C497 136 517 128 538 126C559 124 579 126 600 130C621 135 641 146 662 154C683 162 703 173 724 179C745 184 765 187 786 188C807 190 827 188 848 188C869 189 889 190 910 192C931 194 951 200 972 202C993 205 1013 208 1034 206C1055 203 1075 197 1096 189C1117 181 1137 168 1158 159C1179 151 1210 141 1220 137"/><g transform="translate(90 214)rotate(-28)scale(0.9)"><use href="#lf" class="sprout" style="--at:0.09"/></g><g transform="translate(215 187)rotate(150)scale(0.75)"><use href="#lf" class="sprout" style="--at:0.19"/></g><g transform="translate(330 173)rotate(-12)scale(1)"><use href="#lf" class="sprout" style="--at:0.28"/></g><g transform="translate(440 155)rotate(-40)scale(0.72)"><use href="#lf" class="sprout" style="--at:0.37"/></g><g transform="translate(520 129)rotate(16)scale(0.95)"><use href="#lf" class="sprout" style="--at:0.44"/></g><g transform="translate(690 167)rotate(-18)scale(1.05)"><use href="#lf" class="sprout" style="--at:0.57"/></g><g transform="translate(790 189)rotate(158)scale(0.72)"><use href="#lf" class="sprout" style="--at:0.65"/></g><g transform="translate(850 188)rotate(24)scale(0.85)"><use href="#lf" class="sprout" style="--at:0.70"/></g><g transform="translate(985 204)rotate(-14)scale(1)"><use href="#lf" class="sprout" style="--at:0.81"/></g><g transform="translate(1090 191)rotate(160)scale(0.8)"><use href="#lf" class="sprout" style="--at:0.90"/></g><g transform="translate(1150 163)rotate(14)scale(0.8)"><use href="#lf" class="sprout" style="--at:0.94"/></g><g transform="translate(275 176)scale(1 1)"><g class="sprout" style="--at:0.27"><path d="M0 0C18 14 34 34 26 54S-4 66-4 50 14 38 17 49" fill="none"/></g></g><g transform="translate(735 182)scale(-1 1)"><g class="sprout" style="--at:0.64"><path d="M0 0C18 14 34 34 26 54S-4 66-4 50 14 38 17 49" fill="none"/></g></g><g transform="translate(905 191)scale(1 1)"><g class="sprout" style="--at:0.78"><path d="M0 0C18 14 34 34 26 54S-4 66-4 50 14 38 17 49" fill="none"/></g></g><path class="stalk" pathLength="1" d="M600 130C596 152 604 166 600 204V294"/><g transform="translate(535 202)"><g class="berry" style="--at:0.05"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(661 202)"><g class="berry" style="--at:0.00"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(623 203)"><g class="berry" style="--at:0.05"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(576 204)"><g class="berry" style="--at:0.16"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(602 237)"><g class="berry" style="--at:0.19"><circle r="25"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(642 238)"><g class="berry" style="--at:0.19"><circle r="23"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(557 240)"><g class="berry" style="--at:0.26"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(518 241)"><g class="berry" style="--at:0.33"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(687 242)"><g class="berry" style="--at:0.25"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(619 273)"><g class="berry" style="--at:0.40"><circle r="23"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(579 274)"><g class="berry" style="--at:0.34"><circle r="25"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(539 275)"><g class="berry" style="--at:0.47"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(660 275)"><g class="berry" style="--at:0.29"><circle r="25"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(644 307)"><g class="berry" style="--at:0.35"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(557 308)"><g class="berry" style="--at:0.51"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(516 309)"><g class="berry" style="--at:0.66"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(686 310)"><g class="berry" style="--at:0.44"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(599 311)"><g class="berry" style="--at:0.38"><circle r="25"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(618 343)"><g class="berry" style="--at:0.72"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(535 344)"><g class="berry" style="--at:0.50"><circle r="25"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(662 347)"><g class="berry" style="--at:0.66"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(581 347)"><g class="berry" style="--at:0.66"><circle r="26"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(639 377)"><g class="berry" style="--at:0.83"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(557 378)"><g class="berry" style="--at:0.73"><circle r="23"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(599 382)"><g class="berry" style="--at:0.66"><circle r="23"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(619 412)"><g class="berry" style="--at:0.73"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(578 412)"><g class="berry" style="--at:1.00"><circle r="24"/><path d="M-12-7Q-8-14 0-15"/></g></g><g transform="translate(601 447)"><g class="berry" style="--at:0.85"><circle r="25"/><path d="M-12-7Q-8-14 0-15"/></g></g></svg></div>
+    <script>
+      // Runs before anything else has loaded. vine.to(0.4) moves progress on; vine.lift() shows the page.
+      if (!/[?&]wine=/.test(location.search)) (function () {
+        var html = document.documentElement, el = document.getElementById('vine'), p = 0, goal = 0.12, last = performance.now(), full
+        var ripe = new Promise(function (r) { full = r })
+        html.classList.add('loading')
+        function tick(now) {
+          if (!window.vine) return
+          var dt = Math.min(0.1, (now - last) / 1000); last = now
+          if (goal < 0.9) goal += dt * 0.012 // a slow line still shows life
+          p = Math.min(goal, p + (goal - p) * (1 - Math.exp(-7 * dt)) + dt * (goal === 1 ? 1.5 : 0.12))
+          el.style.setProperty('--p', p.toFixed(4)); el.setAttribute('aria-valuenow', Math.round(p * 10) * 10)
+          p >= 1 ? full() : requestAnimationFrame(tick)
+        }
+        window.vine = {
+          to: function (v) { goal = Math.max(goal, v); return ripe },
+          lift: function () {
+            if (!window.vine) return
+            window.vine = null; html.classList.remove('loading'); document.getElementById('root').inert = false
+            dispatchEvent(new Event('lifted')); setTimeout(function () { el.remove() }, 700)
+          },
+        }
+        requestAnimationFrame(tick)
+        setTimeout(window.vine.lift, 25000) // never keep anyone out
+      })()
+      else document.getElementById('vine').remove()
+    </script>
+    <div id="root"></div>
+    <script>if (window.vine) document.getElementById('root').inert = true</script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

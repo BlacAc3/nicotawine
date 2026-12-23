@@ -1,0 +1,35 @@
+# Nicotine Wines
+
+React, Vite, Tailwind CSS and three.js. Every bottle, glass and object is built in code, so there are no 3D model files to download.
+
+    npm install
+    npm run dev
+    npm run build
+
+## Changing things
+
+| What | Where |
+| --- | --- |
+| Company text on the page | `src/data/story.js` (words between `*asterisks*` get the brush underline) |
+| Wines, prices, labels, stock, food pairings | `src/data/wines.js` |
+| Serving advice, glass, wine colour and paper tint per style | `src/data/styles.js` |
+| Currency, case discount, delivery fee, email, checkout link | `src/config.js` |
+| Common questions | `src/App.jsx` |
+
+After changing a wine or its label, run `npm run bottles` to redraw the shop images and sketches from the 3D models. It needs Chrome or Chromium; set `CHROME=/path/to/browser` if it isn't found.
+
+## The hero toy
+
+Drag the bottle to pour, drag the glass to shake it. Loose wine (splashes, spills and runs down the glass) is a small particle fluid drawn as one surface, in `src/three/fluid.js`. A shaken wave climbs the wall as a tongue; only what reaches the rim leaves it (`play.js`, `climb` and `lanes`). It uses fewer particles on slow devices. The falling stream and the froth where it lands are in `src/three/jet.js`. The film and legs left inside the glass after a shake or swirl are simulated in `src/three/film.js`. The bottle, glass and spill rules are in `src/three/play.js`, the handles and hints in `src/components/HeroPlay.jsx`, and the words under `hero.play` in `src/data/story.js`.
+
+To shake a real phone, run `npm run phone` (it builds the finished site, which opens far faster than `npm run dev`) and open the https address it prints (accept the certificate warning). Browsers only share motion with https pages; a live https site needs nothing extra. iPhones ask for permission first, so they show a "Shake your phone" button.
+
+## Loading and size
+
+The loading screen is an SVG vine inside `index.html`, so it shows before any script. `vine.to(0.4)` moves it on and `vine.lift()` opens the page. Behind it `prepare()` in `src/three/scene.js` builds, compiles and draws every model once, then rehearses a pour and a spill. It opens after 25 seconds whatever happens, and is skipped for links to a single wine.
+
+`npm run build` also trims unused parts out of three.js (`tools/slim-three.js`) and writes the finished text into the page (`tools/prerender.js`). If you use a new three.js feature and it only fails in the built site, look in `slim-three.js` first. The fonts in `src/fonts` hold Western European letters only; other alphabets need new font files.
+
+## Before launch
+
+All company text, producers, wines, prices and policies are samples. Checkout is not connected: set `checkoutUrl` in `src/config.js`. The age check only asks; it does not verify.
