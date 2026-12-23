@@ -61,7 +61,7 @@ export default function HeroPlay({ scene, bind }) {
       if (n !== shown) { shown = n; ml.current.textContent = n }
       const pour = play.g.style.pour
       put(pourHint.current, 'opacity', play.th > 1.16 || play.used.bottle ? 0 : 1)
-      const now = play.wiping ? 'proper' : play.auto ? 'start' : play.spilt > 1.5 ? 'spilt' : play.left < 0.01 ? 'empty' : play.ml > play.cap * 0.86 ? 'brim' : play.ml > pour * 1.3 ? 'generous' : play.ml < pour * 0.8 ? 'small' : 'proper'
+      const now = play.wiping || play.auto ? 'start' : play.spilt > 1.5 ? 'spilt' : play.left < 0.01 ? 'empty' : play.ml > play.cap * 0.86 ? 'brim' : play.ml > pour * 1.3 ? 'generous' : play.ml < pour * 0.8 ? 'small' : 'proper'
       if (now !== was) { was = now; stale = 8; setState(now) }
       if (play.used.bottle !== seen.current.bottle || play.used.glass !== seen.current.glass) { stale = 8; seen.current = { ...play.used }; setTried(seen.current) }
     }
@@ -168,15 +168,15 @@ export default function HeroPlay({ scene, bind }) {
 
       <div ref={hud} className="toy-foot">
         {messy ? (
-          <button key="reset" type="button" className="toy-btn" onClick={() => scene.current?.again()}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <button key="reset" type="button" className="cue" onClick={() => scene.current?.again()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4.8 12.5a7.4 7.4 0 1 0 2.3-5.4L4.8 9.3M4.8 4.6v4.7h4.7" />
             </svg>
-            {state === 'spilt' ? copy.wipe : copy.again}
+            <span>{state === 'spilt' ? copy.wipe : copy.again}</span>
           </button>
         ) : state === 'start' ? null : canFeel ? (
           // A line of words until the phone has been shaken once, then only the small icon. A tap turns it off or on and says so.
-          <button key="phone" type="button" role="switch" aria-checked={feel} aria-label={copy.phone.name} className="shake" data-off={off} onClick={askFeel}>
+          <button key="phone" type="button" role="switch" aria-checked={feel} aria-label={copy.phone.name} className="cue cue-phone" data-off={off} onClick={askFeel}>
             <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <g><rect x="10.500" y="6" width="11" height="20" rx="2.4" /><path d="M14.800 22.800h2.400" /></g>
               {off ? <path d="M5 5l22 22" /> : <path d="M6.500 12c-1.300 2.600-1.300 5.400 0 8M25.500 12c1.300 2.600 1.300 5.400 0 8M3 10.500c-1.900 3.700-1.900 7.300 0 11M29 10.500c1.900 3.700 1.900 7.300 0 11" />}

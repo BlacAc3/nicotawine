@@ -164,23 +164,17 @@
   .toy-shake { display: flex; align-items: center; gap: 0.6rem; color: var(--color-claret); font-weight: 600; white-space: nowrap; }
   .toy-shake svg { width: 3rem; animation: sway 1.6s ease-in-out 3; }
   @keyframes sway { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-  .toy-btn {
-    pointer-events: auto; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0 1.15rem 0 0.95rem; border-radius: 4px; white-space: nowrap; font-weight: 500; letter-spacing: 0.02em;
-    color: var(--color-ink); background: var(--color-chalk); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 26%, transparent), 0 6px 18px -8px rgb(51 37 42 / 0.45);
-    transition: transform 160ms var(--ease-calm), color 160ms, background-color 160ms; animation: arrive 420ms var(--ease-calm);
-  }
-  /* Phone shake: words like the pouring note, then only a small icon. The touch area stays full size. */
-  .shake { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; color: var(--color-claret); font-size: 1.25rem; font-weight: 600; white-space: nowrap; transition: transform 160ms var(--ease-calm), color 200ms; }
-  .shake:active { transform: scale(0.95); }
-  .shake svg { width: 1.75rem; flex: none; }
-  .shake svg > g { transform-origin: 50% 50%; animation: wiggle 700ms ease-in-out 3; }
-  .shake span { animation: arrive 300ms var(--ease-calm); }
-  .shake[data-off='true'] { color: var(--color-soft); }
-  .shake[data-off='true'] svg > g { animation: none; }
+  /* What you can do now, under the glass: wipe up, fresh glass, shake the phone. Plain words like the
+     pouring note, with a full-size touch area. Phone shake shrinks to its icon once it is known. */
+  .cue { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; color: var(--color-claret); font-size: 1.25rem; font-weight: 600; white-space: nowrap; transition: transform 160ms var(--ease-calm), color 200ms; }
+  .cue:active { transform: scale(0.95); }
+  .cue svg { width: 1.75rem; flex: none; }
+  .cue-phone g { transform-origin: 50% 50%; animation: wiggle 700ms ease-in-out 3; }
+  .cue span { animation: arrive 300ms var(--ease-calm); }
+  .cue[data-off='true'] { color: var(--color-soft); }
+  .cue[data-off='true'] g { animation: none; }
   @keyframes wiggle { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
-  .toy-btn svg { width: 1.4rem; color: var(--color-claret); transition: color 160ms; }
   @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
-  .toy-btn:active { transform: scale(0.97); }
 
   .shelf-row { display: flex; gap: 0.15rem; align-items: flex-end; position: relative; }
   .shelf-row::after { content: ''; position: absolute; inset: auto 0 1.55rem; height: 2px; background: var(--color-ink); }
@@ -189,7 +183,7 @@
   .shelf-item span { font-size: 1.05rem; line-height: 1.5; font-weight: 500; }
   .shelf-item:has(:checked) img { transform: scale(1.22); opacity: 1; }
   .shelf-item:has(:checked) span { font-weight: 600; color: var(--color-claret); }
-  @media (max-width: 379px) { .toy-shake:has(+ .toy-btn) { display: none; } .toy-note { font-size: 1.1rem; } .gauge-mark b { font-size: 1.75rem; } }
+  @media (max-width: 379px) { .toy-note { font-size: 1.1rem; } .gauge-mark b { font-size: 1.75rem; } }
   .shelf-item:active img { transform: scale(1.1); }
   .shelf-item:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 4px; }
   .shelf { width: 20.6rem; max-width: 100%; }
@@ -198,7 +192,6 @@
     .shelf { width: auto; }
     .shelf-head { display: none; }
     .gauge-mark b { font-size: 1.7rem; }
-    .toy-shake:has(+ .toy-btn) { display: none; }
     .shelf-item { width: 3.1rem; }
     .shelf-item img { height: 3.4rem; }
     .shelf-item span { font-size: 0.85rem; line-height: 1.9; }
@@ -231,8 +224,7 @@
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: #6a0f29; }
   .shelf-item:hover img { opacity: 1; }
-  .toy-btn:hover { background: var(--color-claret); color: #fff; }
-  .toy-btn:hover svg { color: #fff; }
+  .cue:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .btn-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
   .chip:hover:not(:has(:checked)):not([aria-pressed='true']) { background: color-mix(in srgb, currentColor 9%, transparent); }
   .bottle-link:hover img { transform: translateY(-8px); }
