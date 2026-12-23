@@ -4,9 +4,9 @@ export const story = {
   hero: {
     kicker: 'Wines of every kind and rarity',
     title: 'Everything *worth opening*',
-    text: 'Nicotine Wines is a wine shop with a cellar behind it. We sell honest bottles for tonight, and rare ones for the nights you remember.',
+    text: 'Nicotine Wines is a small wine company with a cellar behind it. We keep honest bottles for tonight, and rare ones for the nights you remember.',
     pick: 'What are you drinking?',
-    cta: 'Shop all wines',
+    cta: 'See all wines',
     play: {
       pour: 'Drag to pour',
       shake: 'Shake the glass',
@@ -51,10 +51,26 @@ export const story = {
     title: 'Old bottles, *honestly described*',
     text: 'We hold each one up to the light, check the level and the cork, and tell you what we find. If we wouldn’t open it ourselves, we don’t list it.',
   },
-  shop: { kicker: 'In stock now', title: 'Find *your bottle*' },
-  delivery: {
-    kicker: 'Delivery',
-    title: 'Packed by people who *drink it too*',
-    text: 'Bottles travel in moulded sleeves that hold them still. In very hot or freezing weather we wait and let you know, because heat ruins wine faster than time does.',
+  collection: { kicker: 'The collection', title: 'Find *your bottle*' },
+  order: {
+    kicker: 'Ordering',
+    title: 'Like something? *Just ask*',
+    text: 'Tell us which wines caught your eye, or what you’re cooking, and a person who has tasted them will write back.',
+    cta: 'Order or ask a question',
+  },
+  contact: {
+    kicker: 'Contact and orders',
+    title: 'Tell us what *you’d like*',
+    text: 'Order a bottle or a few cases, or ask about anything on our shelf. We’ll reply with what’s available, the price and delivery.',
+    topics: { order: 'Place an order', question: 'Ask about a wine', other: 'Something else' },
+    hints: { order: 'How many bottles, and when do you need them?', question: 'What would you like to know?', other: 'How can we help?' },
+    send: 'Send message',
+    note: 'Nothing is charged until we’ve agreed the order with you.',
+    write: 'Write the email',
+    noteEmail: 'This opens your email app with the message ready to send. Nothing is charged until we’ve agreed the order with you.',
+    sent: 'Message sent',
+    sentText: 'Thank you. We’ll reply to your email address.',
+    opened: 'Your email is ready to send',
+    openedText: 'Press send in your email app and it’s on its way to us. If nothing opened, copy the message and send it to',
   },
 }

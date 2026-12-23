@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { money, shop } from '../config.js'
+import { price, shop } from '../config.js'
 import { styles } from '../data/styles.js'
 import { fillNotes, fills } from '../data/wines.js'
-import { useCart } from '../cart.jsx'
-import { IconButton, Quantity, Sheet } from './ui.jsx'
+import { IconButton, Sheet } from './ui.jsx'
 
 const words = {
   Body: ['Very light', 'Light', 'Medium', 'Full', 'Very full'], Acidity: ['Very soft', 'Soft', 'Balanced', 'Fresh', 'Sharp'],
@@ -43,11 +42,8 @@ function Turntable({ wine }) {
 
 const Facts = ({ title, children }) => <section className="mt-9"><h3 className="display text-2xl">{title}</h3><div className="mt-3">{children}</div></section>
 
-function Detail({ wine: w, onClose, onCart }) {
-  const { add } = useCart()
-  const [qty, setQty] = useState(1), [added, setAdded] = useState(false)
+function Detail({ wine: w, onClose }) {
   const s = styles[w.style]
-  const change = (n) => { setQty(Math.max(1, Math.min(w.stock, n))); setAdded(false) }
   return (
     <div className="wide:grid wide:h-full wide:grid-cols-[5fr_7fr]">
       <div className="h-[46svh] wide:h-full"><Turntable wine={w} /></div>
@@ -57,13 +53,8 @@ function Detail({ wine: w, onClose, onCart }) {
         <p className="text-soft">{w.region}</p>
         <p className="mt-5 max-w-[46ch] text-xl leading-snug">{w.taste}.</p>
 
-        <p className="mt-6 text-3xl font-semibold tabular-nums">{money(w.price)}</p>
-        <p className="mt-1 text-soft">{w.stock < 10 ? `Only ${w.stock} left` : 'In stock'}. {shop.caseDiscount * 100}% off when you buy {shop.caseSize} bottles or more, mixed.</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Quantity value={qty} max={w.stock} onChange={change} name={w.name} />
-          {added ? <button type="button" className="btn grow wide:max-w-72" onClick={onCart}>Added, view cart</button>
-            : <button type="button" className="btn grow wide:max-w-72" onClick={() => { add(w.slug, qty); setAdded(true) }}>Add to cart</button>}
-        </div>
+        {shop.showPrices && <p className="mt-6 text-3xl font-semibold tabular-nums">{price(w)}</p>}
+        <a href={`/contact/?wine=${w.slug}`} className="btn mt-6 w-full sm:w-auto">Order or ask about this wine</a>
 
         {w.rare && (
           <Facts title="Condition">
@@ -102,10 +93,10 @@ function Detail({ wine: w, onClose, onCart }) {
   )
 }
 
-export default function Product({ wine, onClose, onCart }) {
+export default function Product({ wine, onClose }) {
   return (
     <Sheet open={!!wine} onClose={onClose} label={wine?.name || 'Wine'} className="inset-0 h-dvh w-full overflow-y-auto wide:overflow-hidden">
-      {wine && <Detail key={wine.slug} wine={wine} onClose={onClose} onCart={onCart} />}
+      {wine && <Detail key={wine.slug} wine={wine} onClose={onClose} />}
     </Sheet>
   )
 }

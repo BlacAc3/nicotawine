@@ -195,6 +195,26 @@
     .shelf-item span { font-size: 0.85rem; line-height: 1.9; }
   }
   .sheet { position: fixed; border: 0; padding: 0; background: var(--color-paper); }
+  .field { width: 100%; min-height: 3rem; padding: 0.55rem 0.8rem; border: 1.5px solid #8d7f82; border-radius: 4px; background: var(--color-chalk); color: var(--color-ink); font: inherit; font-size: 1.3rem; }
+  textarea.field { resize: vertical; min-height: 7rem; }
+  .field::placeholder { color: var(--color-soft); opacity: 1; }
+  .field:focus-visible { outline: 3px solid var(--color-claret); outline-offset: 0; }
+  .field[aria-invalid='true'] { border-color: var(--color-claret); }
+
+  /* The age question: a card on wide screens, a sheet within reach of the thumb on phones. */
+  .age { inset: auto 0 0; width: 100%; padding: 1.5rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; background: var(--color-paper); overflow: hidden; }
+  .age::backdrop { background: rgb(40 28 32 / 0.62); animation: fade 380ms; }
+  .age-mark { position: relative; height: 8.5rem; display: grid; place-items: center; }
+  .age-mark .sketch { inset: -1.6rem -10% -1.2rem; opacity: 0.22; }
+  .age-mark b { position: relative; font: 400 7.2rem/1 var(--font-label); font-variant-numeric: lining-nums; color: var(--color-claret); }
+  .age-words { max-width: 25rem; margin-inline: auto; text-align: center; }
+  .age .btn { min-height: 3.4rem; }
+  .age[data-leaving], .age[data-leaving]::backdrop { opacity: 0; transition: opacity 220ms; }
+  @media (min-width: 560px) and (min-height: 520px) {
+    .age { inset: 0; margin: auto; width: 29rem; height: fit-content; padding: 2.4rem 2.6rem 2rem; border-radius: 6px; }
+  }
+  @media (max-height: 519px) { .age-mark { display: none; } }
+  @keyframes fade { from { opacity: 0; } }
   .sheet[open] { animation: sheet 380ms var(--ease-calm); }
   @keyframes sheet { from { transform: translateY(28px); opacity: 0; } }
 }

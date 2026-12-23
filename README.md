@@ -11,12 +11,13 @@ React, Vite, Tailwind CSS and three.js. Every bottle, glass and object is built 
 | What | Where |
 | --- | --- |
 | Company text on the page | `src/data/story.js` (words between `*asterisks*` get the brush underline) |
-| Wines, prices, labels, stock, food pairings | `src/data/wines.js` |
+| Wines, labels, food pairings (and prices, shown only if you turn them on) | `src/data/wines.js` |
 | Serving advice, glass, wine colour and paper tint per style | `src/data/styles.js` |
-| Currency, case discount, delivery fee, email, checkout link | `src/config.js` |
+| Email, phone, address, hours, minimum age, contact form, prices on or off | `src/config.js` |
+| Contact page | `src/Contact.jsx`, words under `contact` in `src/data/story.js` |
 | Common questions | `src/App.jsx` |
 
-After changing a wine or its label, run `npm run bottles` to redraw the shop images and sketches from the 3D models. It needs Chrome or Chromium; set `CHROME=/path/to/browser` if it isn't found.
+After changing a wine or its label, run `npm run bottles` to redraw the wine pictures and sketches from the 3D models. It needs Chrome or Chromium; set `CHROME=/path/to/browser` if it isn't found.
 
 ## The hero toy
 
@@ -32,4 +33,4 @@ The loading screen is a small SVG bunch of grapes inside `index.html`, so it sho
 
 ## Before launch
 
-All company text, producers, wines, prices and policies are samples. Checkout is not connected: set `checkoutUrl` in `src/config.js`. The age check only asks; it does not verify.
+All company text, producers, wines, prices and policies are samples. Set your real `email` in `src/config.js`. Until you also set `formUrl` (any form service that accepts JSON), the contact form writes an email in the visitor's own email app. Nothing is sold on the site itself. The age check only asks; it does not verify.

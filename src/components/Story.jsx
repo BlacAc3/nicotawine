@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { money } from '../config.js'
+import { price } from '../config.js'
 import { styles, styleKeys } from '../data/styles.js'
 import { story as copy } from '../data/story.js'
 import { Heading } from './ui.jsx'
@@ -38,7 +38,7 @@ const Shelf = ({ value, onChange, wine, onOpen, show }) => (
   <div className="shelf">
     <div className="shelf-head">
       <p id="shelf-title" className="font-semibold">{copy.hero.pick}</p>
-      <button type="button" className="link min-h-11" onClick={() => onOpen(wine.slug)}>{wine.name}, {money(wine.price)}</button>
+      <button type="button" className="link min-h-11" onClick={() => onOpen(wine.slug)}>{wine.name}{price(wine, ', ')}</button>
     </div>
     <div className="shelf-row" role="radiogroup" aria-labelledby="shelf-title">
       {styleKeys.map((k) => (
@@ -52,7 +52,7 @@ const Shelf = ({ value, onChange, wine, onOpen, show }) => (
   </div>
 )
 
-export default function Story({ style, setStyle, dish, setDish, rare, setRare, onOpen, onShop, shopSection, covered }) {
+export default function Story({ style, setStyle, dish, setDish, rare, setRare, onOpen, onStyle, collection, covered }) {
   const root = useRef(null), canvas = useRef(null), paper = useRef(null), scene = useRef(null), toy = useRef(null), bar = useRef(null)
   const [active, setActive] = useState('pour')
   const [flat, setFlat] = useState(false)
@@ -185,12 +185,12 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
           <p className="mt-3 max-w-[46ch] wide:mt-6">{copy.ready.text}</p>
           <Tip>{wine.name} is best at {s.headTemp}. {s.chill} does it.</Tip>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 wide:mt-6">
-            <button type="button" className="btn" onClick={() => onShop(style)}>Shop {s.plural}</button>
+            <button type="button" className="btn" onClick={() => onStyle(style)}>See our {s.plural}</button>
             <button type="button" className="link min-h-11" onClick={() => onOpen(wine.slug)}>See {wine.name}</button>
           </div>
         </Stop>
 
-        {shopSection}
+        {collection}
 
         <Stop id="pair" height="140svh" side="right" label="Pair with food">
           <Heading {...copy.pair} />
@@ -199,7 +199,7 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
           </div>
           <div aria-live="polite" className="mt-4 min-h-[8.5rem] wide:mt-8">
             <p className="font-label text-3xl leading-tight wide:text-4xl">{paired.name}</p>
-            <p className="font-semibold">{paired.grape.split(',')[0]} from {place(paired)}, {money(paired.price)}</p>
+            <p className="font-semibold">{paired.grape.split(',')[0]} from {place(paired)}{price(paired, ', ')}</p>
             <p className="mt-2 max-w-[42ch]">{d.why}</p>
           </div>
           <button type="button" className="btn mt-3" onClick={() => onOpen(paired.slug)}>See {paired.name}</button>
@@ -218,7 +218,7 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
               <button type="button" className="btn" onClick={() => onOpen(old.slug)}>See this bottle</button>
-              <p className="font-semibold">{money(old.price)}, {old.stock === 1 ? 'one bottle' : `${old.stock} bottles`} left</p>
+              <a className="link inline-flex min-h-11 items-center" href={`/contact/?wine=${old.slug}`}>Ask about it</a>
             </div>
           </div>
         </Stop>

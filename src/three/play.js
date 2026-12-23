@@ -163,7 +163,7 @@ export class Play {
     }
 
     // Bottle.
-    if (this.auto) {
+    if (this.auto && !document.documentElement.dataset.gate) { // the first pour waits for the age question
       this.auto += dt
       if (this.auto > 0.45) this.aim += (this.flow < 34 ? 38 : (48 - this.flow) * 0.5) * RAD * dt
       if (this.ml >= g.style.pour * 0.86) { this.auto = 0; this.aim = REST }
