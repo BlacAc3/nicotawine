@@ -139,7 +139,7 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
         ))}
       </div>
       <canvas ref={canvas} className="stage3d" aria-hidden="true" />
-      {flat && <img src={`/bottles/${wine.slug}.webp`} alt="" className="fixed top-16 left-1/2 h-[42svh] -translate-x-1/2 wide:left-3/4 wide:h-[80svh]" />}
+      {flat && <img src={`/bottles/${wine.slug}.webp`} alt="" className="fixed top-[28svh] left-1/2 h-[40svh] -translate-x-1/2 wide:top-[12svh] wide:left-[52%] wide:h-[80svh]" />}
 
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 h-[3px] wide:hidden"><div ref={bar} className="h-full origin-left scale-x-0 bg-claret" /></div>
       <nav aria-label="Steps" className={`fixed top-1/2 right-3 z-20 rail hidden -translate-y-1/2 transition-opacity wide:block ${['pair', 'rare'].includes(active) ? 'pointer-events-none invisible opacity-0' : ''}`}>

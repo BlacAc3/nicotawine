@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createServer } from 'vite'
 import { createElement } from 'react'
@@ -33,6 +33,18 @@ export default function prerender() {
         }
       } finally { await dev.close() }
       for (const href of used) rmSync(join(out, href))
+      // Scripts that load others later also list the style files to fetch first, and stop if one is missing.
+      // Those styles are in the page now, so each entry becomes a script from the same list (the list is
+      // read by position, and a repeated entry is loaded once).
+      for (const f of files.filter((f) => f.endsWith('.js'))) {
+        const path = join(out, 'assets', f), code = readFileSync(path, 'utf8')
+        const next = code.replace(/m\.f=\[([^\]]*)\]/, (all, list) => {
+          const script = list.match(/"[^"]+\.js"/)?.[0]
+          return [...used].reduce((text, href) => text.replaceAll(`"${href.slice(1)}"`, script), all)
+        })
+        if (next !== code) writeFileSync(path, next)
+        for (const [, name] of next.matchAll(/["'`]\/?(assets\/[\w.-]+\.\w+)["'`]/g)) if (!existsSync(join(out, name))) throw new Error(`${f} asks for ${name}, which is not in the build`)
+      }
     },
   }
 }
