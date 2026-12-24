@@ -83,7 +83,7 @@ export default function Cellar() {
   const shelve = (label, l) => { setGroup('all'); setFound(l.length < wines.length ? { label, list: l } : null); if (!l.includes(wine)) choose(l[0]); scrollTo({ top: 0 }) }
 
   useEffect(() => { const w = bySlug(new URLSearchParams(location.search).get('wine')); if (w) setSlug(w.slug) }, [])
-  useEffect(() => { document.title = `${wine.name}, ${producers[wine.producer].name} | The Cellar | Nicotawine` }, [wine])
+  useEffect(() => { document.title = `${wine.name}, ${producers[wine.producer].name} | The Cellar | Nicotawines` }, [wine])
   useEffect(() => {
     const el = strip.current, on = el.querySelector('[aria-current]')
     if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })

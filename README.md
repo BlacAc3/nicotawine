@@ -1,4 +1,4 @@
-# Nicotawine
+# Nicotawines
 
 React, Vite, Tailwind CSS and three.js. Every bottle, glass and object is built in code, so there are no 3D model files to download.
 
@@ -53,7 +53,7 @@ The bar at the top turns solid while words slide under it: mark such words `data
 
 ## Loading and size
 
-The loading screen is a small bunch of grapes inside `index.html`, so it shows before any script or page style. It follows how a real bunch develops: fruit set, pea size, bunch closure, then each berry colouring and swelling at its own time (veraison), then the pale bloom of ripe fruit. It moves only with transforms and opacity, which keeps it smooth while the page is busy. `vine.to(0.4)` moves it on and `vine.lift()` opens the page. Behind it `prepare()` in `src/three/scene.js` builds, compiles and draws every model once, then rehearses a pour and a spill. It opens after 25 seconds whatever happens,.
+The loading screen is a small bunch of grapes inside `index.html`, so it shows before any script or page style. It follows how a real bunch develops: fruit set, pea size, bunch closure, then each berry colouring and swelling at its own time (veraison), then the pale bloom of ripe fruit. It moves only with transforms and opacity, which keeps it smooth while the page is busy. `vine.to(0.4)` moves it on and `vine.lift()` opens the page. Behind it `prepare()` in `src/three/scene.js` builds, compiles and draws the opening scene once, then rehearses a pour and a spill. Only the first bottle is waited for, and `index.html` preloads its label: if another wine opens the page, change those three lines. The other bottles follow in `stock()` once the page is open. The loading screen opens after 9 seconds whatever happens, with a picture of the bottle until the 3D is ready.
 
 `npm run build` also trims unused parts out of three.js (`tools/slim-three.js`) and writes the finished text into the page (`tools/prerender.js`). If you use a new three.js feature and it only fails in the built site, look in `slim-three.js` first. The fonts in `src/fonts` hold Western European letters only; other alphabets need new font files.
 

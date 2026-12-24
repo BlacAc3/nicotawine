@@ -114,21 +114,19 @@ export class WineScene {
     if (again && this.wine && !this.rest && !this.covered) this.loop(performance.now())
   }
 
-  // Gets every model ready in small pieces, behind the loading screen: built, its shaders compiled,
-  // drawn once so the graphics card holds it, then a short pour and spill nobody sees. After that
-  // nothing on the page has to be made while it moves. `all`: every wine the scene can show.
-  async prepare(dead, all, onStep) {
+  // Gets the opening scene ready in small pieces, behind the loading screen: built, its shaders compiled,
+  // drawn once so the graphics card holds it, then a short pour and spill nobody sees. Only the first wine:
+  // every label the visitor has to wait for is a longer loading screen. The others follow in stock().
+  async prepare(dead, wine, onStep) {
     const { renderer: r, scene, camera } = this, { fluid } = this.play, todo = []
     r.setRenderTarget(fluid.rt); const shaders = [r.compileAsync(fluid.stage, camera)]; r.setRenderTarget(null)
     const prop = (o) => () => { o.obj = o.make(); o.obj.visible = false; scene.add(o.obj) }
     // One model of every kind first: their shaders then compile in the background while the rest is built.
-    todo.push(() => { scene.environment = studio(r) }, () => this.bottle(all[0]), ...all.map((w) => () => this.glass(w)), ...this.drift.map(prop))
+    todo.push(() => { scene.environment = studio(r) }, () => this.bottle(wine), () => this.glass(wine), ...this.drift.map(prop))
     todo.push(() => { shaders.push(r.compileAsync(scene, camera)) })
-    for (const w of all.slice(1)) todo.push(() => this.bottle(w))
-    todo.push(() => Promise.all(all.map((w) => this.bottles.get(w.slug).ready))) // their labels
-    for (const w of all) todo.push(() => this.bottles.get(w.slug).group.traverse((o) => o.material?.map && r.initTexture(o.material.map)))
+    todo.push(() => Promise.race([this.warm(wine), new Promise((k) => setTimeout(k, 4000))])) // its label; a very slow one follows by itself
     todo.push(() => Promise.all(shaders), () => this.touch())
-    for (let i = 0; i < TAKES; i++) todo.push(() => this.rehearse(i, all[0]))
+    for (let i = 0; i < TAKES; i++) todo.push(() => this.rehearse(i, wine))
     // Work for a while, then let the screen draw. A pause after every step would cost more than the steps.
     const breathe = () => new Promise((k) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); k() }; c.port2.postMessage(0) })
     let done = 0, since = 0
@@ -138,6 +136,33 @@ export class WineScene {
       onStep(++done / todo.length)
     }
     this.rehearse(-1)
+  }
+  // Builds a wine's bottle and glass and waits for its label. Asking twice is fine.
+  warm(w) {
+    const got = (this.warmed ||= new Map())
+    if (!got.has(w.slug)) got.set(w.slug, (async () => {
+      const b = this.bottle(w); this.glass(w); await b.ready
+      if (this.gone) return
+      b.group.traverse((o) => o.material?.map && this.renderer.initTexture(o.material.map))
+      await this.renderer.compileAsync(this.scene, this.camera)
+      b.warm = true
+    })())
+    return got.get(w.slug)
+  }
+  // The other wines, one at a time, whenever the page has a moment to spare.
+  async stock(wines) {
+    for (const w of wines) {
+      await new Promise((k) => (window.requestIdleCallback ? requestIdleCallback(k, { timeout: 1500 }) : setTimeout(k, 120)))
+      if (this.gone) return
+      await this.warm(w)
+    }
+  }
+  // Brings in wines once their labels are here. Until then the ones on show stay.
+  bring(want, way) {
+    this.goal = want
+    const set = () => { if (this.goal === want && !this.gone) this.setWines(Object.fromEntries(Object.entries(want).map(([k, w]) => [k, this.bottles.get(w.slug)?.warm ? w : this.want[k]])), way) }
+    set()
+    for (const w of new Set(Object.values(want))) if (!this.bottles.get(w.slug)?.warm) this.warm(w).then(set)
   }
   // Draw everything once, unseen, so the graphics card already holds it.
   touch() {
@@ -169,7 +194,7 @@ export class WineScene {
     this.renderer.setAnimationLoop(this.loop)
   }
   dispose() {
-    this.renderer.setAnimationLoop(null); this.play.fluid.dispose()
+    this.gone = true; this.renderer.setAnimationLoop(null); this.play.fluid.dispose()
     this.scene.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose() } })
     this.scene.environment?.dispose(); this.renderer.dispose()
   }

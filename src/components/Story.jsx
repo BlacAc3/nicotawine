@@ -20,7 +20,7 @@ const sketches = [
   { stop: 6, img: 'candle', cls: 'h-[34svh] -left-[3vw] top-[15svh] aspect-[.8] wide:h-[58svh] wide:left-[45vw] wide:top-[34svh]' },
 ]
 
-// Every wine the 3D scene can show, the first one first.
+// Every wine the 3D scene can show, in the order a visitor meets them.
 const cast = () => [...new Set([...heroKeys.map(byStyle), ...Object.values(dishes).map((d) => bySlug(d.wine)), ...favourites])]
 
 const Tip = ({ children }) => (
@@ -57,12 +57,16 @@ export default function Story({ style, setStyle, dish, setDish, pick, setPick, o
   const root = useRef(null), canvas = useRef(null), paper = useRef(null), scene = useRef(null), toy = useRef(null), bar = useRef(null)
   const [active, setActive] = useState('pour')
   const [flat, setFlat] = useState(false)
+  const [late, setLate] = useState(false) // the loading screen gave up waiting: a picture stands in until the 3D is ready
   const [near, setNear] = useState(0) // pictures load after the 3D code: the loading screen hides them until then
   const s = styles[style], wine = byStyle(style), d = dishes[dish], paired = bySlug(d.wine), shown = bySlug(pick)
 
   useEffect(() => {
     let dead = false, off = () => {}
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let begun = false
+    const lifted = () => { if (!begun && !dead) { setLate(true); setNear(9) } }
+    addEventListener('lifted', lifted, { once: true })
     Promise.all([import('../three/scene.js'), import('../three/label.js').then((m) => m.fontsReady())]).then(async ([{ WineScene }]) => {
       if (dead) return
       const sections = [...root.current.querySelectorAll('[data-stop]')]
@@ -113,13 +117,15 @@ export default function Story({ style, setStyle, dish, setDish, pick, setPick, o
       off = () => { ro.disconnect(); w.dispose(); scene.current = null }
       measure()
       window.vine?.to(0.4); setNear(9)
-      await w.prepare(() => dead, cast(), (f) => window.vine?.to(0.4 + f * 0.58))
+      await w.prepare(() => dead, wants.current.story, (f) => window.vine?.to(0.4 + f * 0.58))
       if (dead) return
       await window.vine?.to(1)
       if (dead) return
+      begun = true; setLate(false)
       w.start(); requestAnimationFrame(() => window.vine?.lift())
+      w.bring(wants.current, 1); w.stock(cast())
     }).catch((e) => { console.error(e); setFlat(true); setNear(9); window.vine?.lift() })
-    return () => { dead = true; off() }
+    return () => { dead = true; removeEventListener('lifted', lifted); off() }
   }, [])
 
   const wants = useRef({})
@@ -128,7 +134,7 @@ export default function Story({ style, setStyle, dish, setDish, pick, setPick, o
   useEffect(() => {
     const way = heroKeys.indexOf(style) < heroKeys.indexOf(last.current) ? -1 : 1
     last.current = style
-    scene.current?.setWines(wants.current, way)
+    if (canvas.current.dataset.ready) scene.current?.bring(wants.current, way); else scene.current?.setWines(wants.current, way)
   }, [style, dish, pick])
 
   return (
@@ -140,7 +146,7 @@ export default function Story({ style, setStyle, dish, setDish, pick, setPick, o
         ))}
       </div>
       <canvas ref={canvas} className="stage3d" aria-hidden="true" />
-      {flat && <img src={`/bottles/${wine.slug}.webp`} alt="" className="fixed top-[28svh] left-1/2 h-[40svh] -translate-x-1/2 wide:top-[12svh] wide:left-[52%] wide:h-[80svh]" />}
+      {(flat || late) && <img src={`/bottles/${wine.slug}.webp`} alt="" className="fixed top-[28svh] left-1/2 h-[40svh] -translate-x-1/2 wide:top-[12svh] wide:left-[52%] wide:h-[80svh]" />}
 
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 h-[3px] wide:hidden"><div ref={bar} className="h-full origin-left scale-x-0 bg-claret" /></div>
       <nav aria-label="Steps" className={`fixed top-1/2 right-3 z-20 rail hidden -translate-y-1/2 transition-opacity wide:block ${['pair', 'cellar'].includes(active) ? 'pointer-events-none invisible opacity-0' : ''}`}>

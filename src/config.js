@@ -1,6 +1,6 @@
 // Company-wide settings. Empty values stay hidden on the page.
 export const shop = {
-  name: 'Nicotawine',
+  name: 'Nicotawines',
   minimumAge: 18,
   email: 'hello@example.com', // orders and questions go here
   phone: '',

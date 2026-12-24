@@ -10,7 +10,7 @@ import { Heading, Icon } from './components/ui.jsx'
 
 const questions = [
   ['How do I order?', 'Send us a message with the wines you like and where they should go. We’ll reply with what’s available, the price and delivery, and nothing is charged until you say yes.'],
-  ['Is there nicotine in the wine?', 'No. Nicotawine is only our name. There is no nicotine or tobacco in anything we sell.'],
+  ['Is there nicotine in the wine?', 'No. Nicotawines is only our name. There is no nicotine or tobacco in anything we sell.'],
   ['Who can order?', 'Anyone of legal drinking age where they live. An adult has to show ID when the wine arrives.'],
   ['What if a bottle is corked or damaged?', 'Tell us, keep the bottle and what’s left in it, and we’ll replace it or refund you.'],
   ['Do you have anything without alcohol?', 'Yes. The two Dolce Vita cocktails, a strawberry margarita and a blackberry daiquiri, are made from grape juice.'],

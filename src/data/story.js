@@ -4,7 +4,7 @@ export const story = {
   hero: {
     kicker: 'Red, white, sparkling and more',
     title: 'Everything *worth opening*',
-    text: 'Nicotawine is a small wine company with a cellar behind it. It holds 34 bottles from ten producers, from a Barolo to a cocktail without alcohol.',
+    text: 'Nicotawines is a small wine company with a cellar behind it. It holds 34 bottles from ten producers, from a Barolo to a cocktail without alcohol.',
     pick: 'What are you drinking?',
     cta: 'See all wines',
     play: {
