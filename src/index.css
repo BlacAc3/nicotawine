@@ -264,7 +264,6 @@
   .cellar-keys > * { pointer-events: auto; }
   .cellar-keys .btn { min-width: 9.5rem; }
   .cellar-keys .btn:disabled { opacity: 0.5; }
-  .cellar-spin { position: absolute; z-index: 3; right: 1.25rem; top: 5.9rem; }
   .cellar-read { display: flex; align-items: center; position: absolute; z-index: 3; left: 1.25rem; top: 5.9rem; }
   @media (min-aspect-ratio: 1/1) { .cellar-read { display: none; } }
   .cellar-shelf { flex: none; padding: 0.25rem 1.25rem calc(0.6rem + env(safe-area-inset-bottom)); }
@@ -294,7 +293,6 @@
     .cellar { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); }
     .cellar-left { position: sticky; top: 0; min-height: 0; }
     .cellar-title { top: 5rem; left: 6.5vw; right: 2rem; }
-    .cellar-spin { top: auto; right: 2rem; bottom: 0.85rem; }
     .cellar-shelf { padding-left: 6.5vw; padding-right: 1rem; }
     .cellar-sheet { padding: 7rem 6.5vw 7rem 2.5vw; }
     .plate { gap: 1.75rem; padding: 1.75rem 1.6rem; }
@@ -314,7 +312,6 @@
     .cellar-left:has(.cellar-keys [aria-pressed='true']) .find:not([data-open]) input { position: absolute; inset: 0; width: 100%; opacity: 0; }
     .cellar-title h1 { visibility: hidden; }
     .cellar-keys { bottom: 0.2rem; }
-    .cellar-spin { bottom: 0.3rem; }
     .cellar-sheet { padding-top: 5rem; }
     .plate { padding: 1rem; gap: 1rem; }
     .plate dl div { display: block; }

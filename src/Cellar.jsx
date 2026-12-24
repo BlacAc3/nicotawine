@@ -61,11 +61,6 @@ function Stage({ wine, near, way, pouring, setPouring, step }) {
         <IconButton name="right" label="Next bottle" onClick={() => step(1)} />
       </div>
       {!pouring && <a href="#details" className="cellar-read link min-h-11">{copy.read}</a>}
-      {state === 'ready' && !pouring && (
-        <div className="cellar-spin">
-          <button type="button" className="link min-h-11" onClick={() => scene.current?.turn(Math.PI / 2)}>{copy.turn}</button>
-        </div>
-      )}
     </div>
   )
 }

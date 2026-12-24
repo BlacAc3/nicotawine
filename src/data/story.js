@@ -54,7 +54,6 @@ export const story = {
     name: 'The Cellar',
     pour: 'Pour it',
     stand: 'Stand it up',
-    turn: 'Turn it',
     read: 'See details',
     find: {
       hint: 'Find a bottle', label: 'Find a bottle by wine, producer, grape, place or food',
