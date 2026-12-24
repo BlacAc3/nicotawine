@@ -10,6 +10,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [slimThree(), react(), tailwindcss(), prerender(), mode === 'phone' && basicSsl()],
   build: {
     target: 'es2022', // every browser since 2022, so nothing is rewritten into longer, older code
-    rolldownOptions: { input: ['index.html', 'contact/index.html'], output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } } },
+    rolldownOptions: { input: ['index.html', 'contact/index.html', 'cellar/index.html'], output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } } },
   },
 }))

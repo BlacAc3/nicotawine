@@ -62,7 +62,7 @@ export default function HeroPlay({ scene, bind }) {
       put(glass.current, 'width', `${(bowl * 2.2).toFixed(1)}px`); put(glass.current, 'height', `${(foot.y - rim.y + 14).toFixed(1)}px`); put(glass.current, 'transform', `translate(${(foot.x - bowl * 1.1).toFixed(1)}px,${(rim.y - 8).toFixed(1)}px)`)
       put(bottle.current, 'aria-valuenow', Math.round((play.th * 180) / Math.PI))
       // The note sits above the shoulder of the resting bottle.
-      put(pourHint.current, 'transform', `translate(${hit.note.x.toFixed(1)}px,${hit.note.y.toFixed(1)}px)`)
+      put(pourHint.current, 'transform', `translate(${Math.min(hit.note.x, room ? room - 92 : hit.note.x).toFixed(1)}px,${hit.note.y.toFixed(1)}px)`)
       if (tick % 20 === 0 || stale-- > 0) { wide = hud.current.offsetWidth; room = el.clientWidth; text = mark.current.offsetWidth }
       const left = Math.max(12, Math.min(hit.hud.x - wide / 2, room - 12 - wide))
       put(hud.current, 'transform', `translate(${left.toFixed(1)}px,${hit.hud.y.toFixed(1)}px)`)
@@ -73,7 +73,7 @@ export default function HeroPlay({ scene, bind }) {
       put(gauge.current, 'data-away', String(play.held === 'glass' || Math.abs(play.gx) > 0.8))
       put(mark.current, 'transform', `translateY(${(hit.level - hit.gauge.y).toFixed(1)}px)`)
       // Near the brim the figure hangs lower on its mark, so it never sits on the headline.
-      if (tick++ % 40 === 0) { const h = document.querySelector('h1')?.getBoundingClientRect(), o = el.getBoundingClientRect(); title = h && { right: h.right - o.left, bottom: h.bottom - o.top } }
+      if (tick++ % 40 === 0) { const h = el.parentElement.querySelector('h1')?.getBoundingClientRect(), o = el.getBoundingClientRect(); title = h && { right: h.right - o.left, bottom: h.bottom - o.top } }
       const under = title && title.right > hit.gauge.x - 150 ? Math.max(0, Math.round(title.bottom + 14 - hit.level)) : 0
       if (under !== low) { low = under; mark.current.style.setProperty('--under', `${Math.min(under, 90)}px`) }
       put(proper.current, 'transform', `translateY(${(hit.proper - hit.gauge.y).toFixed(1)}px)`)
@@ -137,9 +137,9 @@ export default function HeroPlay({ scene, bind }) {
   const down = (what) => (e) => {
     if (e.button || !toy()) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    const hit = scene.current.hit
-    drag.current = { what, x: e.clientX, y: e.clientY, mouth: { ...hit.mouth }, len: Math.hypot(hit.base.x - hit.mouth.x, hit.base.y - hit.mouth.y), t: performance.now(), far: 0 }
-    drag.current.a = Math.atan2(e.clientX - hit.mouth.x, e.clientY - hit.mouth.y)
+    const hit = scene.current.hit, o = layer.current.getBoundingClientRect() // the scene measures from its own corner, the pointer from the window's
+    drag.current = { what, x: e.clientX, y: e.clientY, mouth: { x: hit.mouth.x + o.left, y: hit.mouth.y + o.top }, len: Math.hypot(hit.base.x - hit.mouth.x, hit.base.y - hit.mouth.y), t: performance.now(), far: 0 }
+    drag.current.a = Math.atan2(e.clientX - drag.current.mouth.x, e.clientY - drag.current.mouth.y)
     toy().grab(what)
   }
   const move = (e) => {

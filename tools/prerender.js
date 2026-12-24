@@ -4,7 +4,8 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 
-const pages = [['index.html', '/src/App.jsx', /^(three|scene|props|label)-.*\.js$/], ['contact/index.html', '/src/Contact.jsx']]
+const pages = [['index.html', '/src/App.jsx', /^(three|scene|props|label)-.*\.js$/], ['contact/index.html', '/src/Contact.jsx'],
+  ['cellar/index.html', '/src/Cellar.jsx', /^(three|scene|cellar-scene|label)-.*\.js$/]]
 
 // After a build, writes the finished text into each page with its styles, so it shows (and search
 // engines can read it) before any script has loaded. React then takes over the same markup.

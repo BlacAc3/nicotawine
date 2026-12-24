@@ -1,4 +1,5 @@
 import { Path, Vector2 } from 'three'
+import { outlines } from './outlines.js'
 
 // All measurements are centimetres, taken as half-profiles from the axis outwards.
 function trace(start, steps, n = 14) {
@@ -12,22 +13,24 @@ function trace(start, steps, n = 14) {
   return pts.map((v) => new Vector2(Math.max(v.x, 0), v.y))
 }
 
-const base = (r) => [[r - 0.5, 0], [r - 0.15, 0, r, 0.15, r, 0.6]]
-const lip = (r, y) => [[r, y - 1.1], [r + 0.16, y - 1.05], [r + 0.16, y - 0.25], [r + 0.16, y - 0.05, r + 0.05, y, r - 0.1, y], [r - 0.45, y], [r - 0.45, y - 1.5]]
-
-export const bottles = {
-  bordeaux: { H: 30, r: 3.75, neck: 1.42, foil: 22.8, label: [4.2, 16.2], fills: [24.6, 22.6, 21.4, 20.4],
-    body: [[3.75, 18.6], [3.75, 20.6, 1.75, 20.9, 1.42, 23.2]] },
-  burgundy: { H: 29.6, r: 4.15, neck: 1.42, foil: 23.4, label: [3.4, 13], fills: [25, 23, 21, 19],
-    body: [[4.15, 14], [4.15, 18.4, 1.75, 19.4, 1.42, 24]] },
-  flute: { H: 33, r: 3.7, neck: 1.35, foil: 27, label: [3.6, 14], fills: [28, 26, 24, 22],
-    body: [[3.7, 13.5], [3.7, 20, 1.6, 21.5, 1.35, 27.4]] },
-  champagne: { H: 31.5, r: 4.4, neck: 1.5, foil: 21.6, label: [3.6, 12.2], fills: [26, 24, 22, 20],
-    body: [[4.4, 13], [4.4, 18.6, 2, 19.6, 1.5, 26]] },
-  port: { H: 28.5, r: 3.95, neck: 1.5, foil: 23.4, label: [3.8, 14.2], fills: [23, 20.6, 19.6, 18.4],
-    body: [[3.95, 16.6], [3.95, 18.6, 1.6, 18.2, 1.5, 19.8], [1.55, 20.6, 1.85, 21.4, 1.75, 22.6], [1.65, 23.6, 1.5, 23.8, 1.5, 24.6]] },
+export const bottles = {} // filled below from the traced outlines
+// A traced bottle includes its capsule, so the glass under that is a touch narrower.
+const traced = (b) => {
+  const under = b.points.filter(([, y]) => y > 0.12 && y < b.H - 0.3).map(([r, y]) => [y > b.foil ? r - 0.05 : r, y])
+  const foot = under[0][0], top = under.at(-1)[0]
+  return trace([0, 0.9], [[0.4 * foot, 0.8, 0.7 * foot, 0.3, foot - 0.45, 0], [foot - 0.2, 0], ...under, [top, b.H - 0.2], [top - 0.1, b.H], [top - 0.45, b.H], [top - 0.45, b.H - 1.5]])
 }
-export const bottlePoints = (b) => trace([0, 0.9], [[0.4 * b.r, 0.8, 0.7 * b.r, 0.3, b.r - 0.5, 0], ...base(b.r).slice(1), ...b.body, ...lip(b.neck, b.H)])
+export const radiusAt = (b, y) => {
+  const p = b.points; let i = 0
+  while (i < p.length - 2 && p[i + 1][1] < y) i++
+  const [r0, y0] = p[i], [r1, y1] = p[i + 1]
+  return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0 || 1)
+}
+for (const [k, o] of Object.entries(outlines)) { // four heights the wine can stand at, from full down to the shoulder
+  const body = o.points.filter(([r]) => r > o.r * 0.9).at(-1)[1]
+  bottles[k] = { ...o, traced: true, fills: [o.H - 5.5, o.H - 7, (o.H - 7 + body) / 2, body] }
+}
+export const bottlePoints = traced
 
 export const glasses = {
   bordeaux: { H: 23.5, yb: 10.2, r: 4.75, rim: 3.35, foot: 3.9 },

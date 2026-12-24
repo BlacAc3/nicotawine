@@ -53,7 +53,20 @@
   .stroke { position: relative; display: inline-block; white-space: nowrap; }
   .stroke svg { position: absolute; left: -1%; bottom: -0.13em; width: 102%; height: 0.17em; overflow: visible; color: var(--color-claret); }
   .stroke path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 900ms var(--ease-calm) 150ms; }
-  .waiting .stroke path { stroke-dashoffset: 1; }
+  :is(.waiting, [data-wait]) .stroke path { stroke-dashoffset: 1; }
+  /* Arrivals, see arrive.js. Bottles are set down on a shelf that draws itself, rules are drawn, the name rises.
+     Only transforms and opacity move, and the words beside them never hide. */
+  .ledge, .rule { position: relative; }
+  .ledge { padding-bottom: 1.5px; }
+  .ledge::after, .rule::before { content: ''; position: absolute; inset-inline: 0; transform-origin: 0 50%; transition: transform 560ms var(--ease-calm) calc(var(--i, 0) * 45ms); }
+  .ledge::after { bottom: 0; height: 1.5px; background: var(--color-ink); }
+  .rule::before { top: 0; height: 1px; background: var(--color-line); }
+  .ledge img { transition: transform 300ms var(--ease-calm), translate 480ms var(--ease-calm) calc(var(--i, 0) * 45ms), opacity 220ms linear calc(var(--i, 0) * 45ms); }
+  [data-wait] .ledge::after, [data-wait].rule::before, [data-wait] .rule::before { transform: scaleX(0); }
+  [data-wait] .ledge img { translate: 0 -18px; opacity: 0; }
+  .rise { display: block; overflow: clip; padding-top: 0.12em; margin-top: -0.12em; }
+  .rise > span { display: block; transition: transform 700ms var(--ease-calm); }
+  [data-wait] .rise > span { transform: translateY(60%); }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.5rem 1.35rem;
     border-radius: 4px; font-weight: 600; font-size: 1.3rem; line-height: 1.2; background: var(--color-claret); color: #fff;
@@ -93,7 +106,7 @@
   .stage3d[data-ready='true'] { opacity: 1; }
 
   .stage { position: sticky; top: 0; height: 100svh; display: flex; align-items: flex-end; padding: 0 1.25rem calc(1.1rem + env(safe-area-inset-bottom)); }
-  .copy { width: 100%; max-width: 34rem; margin-inline: auto; will-change: opacity; }
+  .copy { width: 100%; max-width: 34rem; margin-inline: auto; will-change: opacity, transform; }
   .copy .big { font-size: clamp(2.3rem, 10.6vw, 5rem); }
   @media (min-aspect-ratio: 1/1) {
     .stage { align-items: center; padding: 4rem clamp(1.5rem, 6.5vw, 8rem) 1.5rem; }
@@ -206,6 +219,108 @@
     .shelf-item img { height: 3.4rem; }
     .shelf-item span { font-size: 0.85rem; line-height: 1.9; }
   }
+  /* The Cellar. Wide: the 3D bottle and the shelf stay put on the left while its page scrolls on the right. */
+  .cellar { position: relative; z-index: 1; background: var(--tint) url(/paper.webp) top center / 1400px 1000px; background-blend-mode: multiply; transition: background-color 500ms; }
+  .cellar-left { position: relative; min-width: 0; height: 100svh; min-height: 34rem; display: flex; flex-direction: column; background: radial-gradient(60% 46% at 50% 44%, rgb(255 253 250 / 0.88), transparent 78%); }
+  .cellar-title { position: absolute; z-index: 3; top: calc(4.1rem + env(safe-area-inset-top)); left: 1.25rem; right: 1.25rem; display: flex; justify-content: space-between; align-items: baseline; pointer-events: none; }
+  .cellar-title h1 { font-weight: 600; font-size: 1.5rem; line-height: 1.1; }
+  .cellar-title p { font-variant-numeric: tabular-nums; color: var(--color-soft); }
+  .cellar-title h1, .cellar-title > p { transition: opacity 200ms; }
+  .cellar-title > p { margin-left: 0.8rem; margin-right: auto; }
+  /* The search sits in the title line. In use it takes the whole line, and its answers open under it, clear of a phone's keyboard. */
+  .find { pointer-events: auto; position: absolute; z-index: 4; right: 0; top: 50%; width: 10.2rem; translate: 0 -50%; transition: width 320ms var(--ease-calm); }
+  @media (max-width: 379px) { .find:not([data-open]) { width: 8.6rem; } }
+  .find-line { display: flex; align-items: center; gap: 0.5rem; height: 2.75rem; border-bottom: 1.5px solid rgb(51 37 42 / 0.45); transition: border-color 200ms; }
+  .find-line svg { flex: none; }
+  .find-line input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; color: var(--color-ink); text-overflow: ellipsis; }
+  .find-line input::placeholder { color: var(--color-soft); opacity: 1; }
+  .find-line input::-webkit-search-cancel-button { display: none; }
+  .find-line button { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -0.6rem; }
+  .find:focus-within .find-line, .find[data-open] .find-line { border-color: var(--color-claret); }
+  .find[data-open] { width: 100%; }
+  .cellar-title:has(.find[data-open]) { z-index: 5; }
+  .cellar-title:has(.find[data-open]) > :is(h1, p) { opacity: 0; }
+  .find-list { position: absolute; top: calc(100% + 0.4rem); left: 0; right: 0; max-height: min(27rem, var(--find-room, 60svh)); overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem; background: var(--color-chalk); border: 1px solid var(--color-line); border-radius: 4px; box-shadow: 0 18px 40px -18px rgb(51 37 42 / 0.4); animation: page 220ms var(--ease-calm); }
+  .find-head { padding: 0.35rem 0.6rem 0.2rem; color: var(--color-soft); font-size: 1.1rem; }
+  .find-row { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; min-height: 3.6rem; padding: 0.3rem 0.6rem; border-radius: 4px; cursor: pointer; line-height: 1.2; }
+  .find-row[aria-selected='true'] { background: rgb(51 37 42 / 0.075); }
+  .find-row img { height: 3.1rem; width: auto; justify-self: center; }
+  .find-row b { display: block; font-family: var(--font-label); font-weight: 400; font-size: 1.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find-row small { display: block; font-size: 1.08rem; color: var(--color-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find-row > span:last-child { color: var(--color-soft); font-size: 1.08rem; white-space: nowrap; }
+  .find-trio { display: flex; justify-content: center; }
+  .find-trio img { margin: 0 -0.28rem; }
+  .find-row.is-text { grid-template-columns: 1fr; min-height: 2.9rem; font-weight: 600; color: var(--color-claret); }
+  .cellar-found { display: flex; align-items: center; gap: 0.3rem; padding-right: 0.35rem; margin-right: 0.4rem; color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .cellar-found svg { width: 1.1rem; height: 1.1rem; }
+  .cellar-stage { position: relative; flex: 1; min-height: 0; overflow: clip; }
+  .cellar-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms; }
+  .cellar-stage[data-state='ready'] canvas { opacity: 1; }
+  .cellar-still { position: absolute; top: 6.4rem; bottom: 6rem; left: 0; right: 0; margin: auto; height: calc(100% - 12.4rem); width: auto; transition: opacity 400ms; }
+  .cellar-stage[data-state='ready'] .cellar-still { opacity: 0; }
+  .cellar-turn { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
+  .cellar-turn:active { cursor: grabbing; }
+  .cellar-keys { position: absolute; z-index: 3; bottom: 0.6rem; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 0.75rem; pointer-events: none; }
+  .cellar-keys > * { pointer-events: auto; }
+  .cellar-keys .btn { min-width: 9.5rem; }
+  .cellar-keys .btn:disabled { opacity: 0.5; }
+  .cellar-spin { position: absolute; z-index: 3; right: 1.25rem; top: 5.9rem; }
+  .cellar-read { display: flex; align-items: center; position: absolute; z-index: 3; left: 1.25rem; top: 5.9rem; }
+  @media (min-aspect-ratio: 1/1) { .cellar-read { display: none; } }
+  .cellar-shelf { flex: none; padding: 0.25rem 1.25rem calc(0.6rem + env(safe-area-inset-bottom)); }
+  .cellar-tab { flex: none; min-height: 2.75rem; padding: 0 0.7rem; white-space: nowrap; color: var(--color-soft); border-radius: 4px; }
+  .cellar-tab[aria-pressed='true'] { color: var(--color-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-claret); text-decoration-thickness: 3px; text-underline-offset: 0.35em; }
+  .cellar-strip { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 0.7rem 0.2rem 0; border-bottom: 2px solid var(--color-ink); }
+  .cellar-strip button { display: grid; place-items: end center; width: 2.9rem; height: 6.1rem; border-radius: 4px; }
+  .cellar-strip button:focus-visible { outline-offset: -3px; }
+  .cellar-strip img { height: 5rem; width: auto; max-width: none; opacity: 0.72; transform-origin: 50% 98%; transition: transform 420ms var(--ease-calm), opacity 300ms; }
+  .cellar-strip [aria-current] img { transform: scale(1.2); opacity: 1; }
+  .cellar-sheet { padding: 4.25rem 1.25rem 4rem; }
+  .cellar-page { animation: page 420ms var(--ease-calm); }
+  @keyframes page { from { opacity: 0; transform: translateY(10px); } }
+  /* One page of the portfolio: the photograph, and the specs beside it. */
+  .plate { display: grid; grid-template-columns: minmax(5.5rem, 30%) minmax(0, 1fr); gap: 1.25rem; align-items: center; padding: 1.25rem 1.1rem; background: var(--color-chalk); border-radius: 4px; }
+  .plate img { justify-self: center; width: auto; max-width: 100%; height: auto; max-height: 25rem; }
+  .plate dl { align-self: center; }
+  .plate dl div { padding: 0.45rem 0; border-top: 1px solid var(--color-line); line-height: 1.25; }
+  .plate dl div:first-child { border-top: 0; }
+  .plate dt { font-size: 1.1rem; color: var(--color-soft); }
+  .plate dd { font-weight: 600; text-wrap: pretty; }
+  .specs { max-width: 40rem; }
+  .specs div { display: grid; grid-template-columns: 6.6rem 1fr; gap: 0.75rem; padding: 0.55rem 0; border-top: 1px solid var(--color-line); }
+  .specs dt { color: var(--color-soft); }
+  @media (min-width: 420px) { .plate dl div { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; } }
+  @media (min-aspect-ratio: 1/1) {
+    .cellar { display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); }
+    .cellar-left { position: sticky; top: 0; min-height: 0; }
+    .cellar-title { top: 5rem; left: 6.5vw; right: 2rem; }
+    .cellar-spin { top: auto; right: 2rem; bottom: 0.85rem; }
+    .cellar-shelf { padding-left: 6.5vw; padding-right: 1rem; }
+    .cellar-sheet { padding: 7rem 6.5vw 7rem 2.5vw; }
+    .plate { gap: 1.75rem; padding: 1.75rem 1.6rem; }
+  }
+  @media (min-aspect-ratio: 1/1) and (min-width: 1200px) {
+    .find { width: 15rem; }
+    .find[data-open] { width: min(26rem, 100% - 13rem); }
+    .cellar-title:has(.find[data-open]) > :is(h1, p) { opacity: 1; }
+  }
+  @media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+    .cellar-shelf .row-scroll { display: none; }
+    .cellar-title { top: 4.7rem; }
+    /* The bottle needs the room while it pours: the count goes, and the search shrinks to its icon until it is tapped. */
+    .cellar-left:has(.cellar-keys [aria-pressed='true']) .cellar-title > p { opacity: 0; }
+    .cellar-left:has(.cellar-keys [aria-pressed='true']) .find:not([data-open]) { width: 2.75rem; }
+    .cellar-left:has(.cellar-keys [aria-pressed='true']) .find:not([data-open]) .find-line { position: relative; justify-content: center; border-color: transparent; }
+    .cellar-left:has(.cellar-keys [aria-pressed='true']) .find:not([data-open]) input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+    .cellar-title h1 { visibility: hidden; }
+    .cellar-keys { bottom: 0.2rem; }
+    .cellar-spin { bottom: 0.3rem; }
+    .cellar-sheet { padding-top: 5rem; }
+    .plate { padding: 1rem; gap: 1rem; }
+    .plate dl div { display: block; }
+    .cellar-strip button { height: 3.6rem; width: 2rem; }
+    .cellar-strip img { height: 3rem; }
+  }
   .sheet { position: fixed; border: 0; padding: 0; background: var(--color-paper); }
   .field { width: 100%; min-height: 3rem; padding: 0.55rem 0.8rem; border: 1.5px solid #8d7f82; border-radius: 4px; background: var(--color-chalk); color: var(--color-ink); font: inherit; font-size: 1.3rem; }
   textarea.field { resize: vertical; min-height: 7rem; }
@@ -233,7 +348,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: #6a0f29; }
-  .shelf-item:hover img { opacity: 1; }
+  .shelf-item:hover img, .cellar-strip button:hover img { opacity: 1; }
+  .cellar-tab:hover { color: var(--color-ink); }
   .cue:hover .cue-words > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .btn-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
   .chip:hover:not(:has(:checked)):not([aria-pressed='true']) { background: color-mix(in srgb, currentColor 9%, transparent); }

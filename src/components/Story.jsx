@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { price } from '../config.js'
-import { styles, styleKeys } from '../data/styles.js'
+import { heroKeys, styles } from '../data/styles.js'
 import { story as copy } from '../data/story.js'
 import { Heading } from './ui.jsx'
 import HeroPlay from './HeroPlay.jsx'
-import { byStyle, bySlug, dishes, fillNotes, fills, place, rares } from '../data/wines.js'
+import { bySlug, byStyle, cellarLink, dishes, favourites } from '../data/wines.js'
+import { producers } from '../data/producers.js'
 
-const aroma = { red: 'cherries', rose: 'cherries', white: 'lemon', sparkling: 'lemon', fortified: 'barrel' }
+const aroma = { red: 'cherries', rose: 'cherries', white: 'lemon', sparkling: 'lemon', fruit: 'lemon' }
 // Sketches behind each stop. Positions: portrait first, then wide.
 const sketches = [
   { stop: 0, img: 'vine', cls: 'w-[100vw] -right-[12vw] top-[19svh] aspect-[1.3] wide:w-[66vw] wide:right-[14vw] wide:top-[4svh]' },
@@ -21,43 +21,44 @@ const sketches = [
 ]
 
 // Every wine the 3D scene can show, the first one first.
-const cast = () => [...new Set([...styleKeys.map(byStyle), ...Object.values(dishes).map((d) => bySlug(d.wine)), ...rares])]
+const cast = () => [...new Set([...heroKeys.map(byStyle), ...Object.values(dishes).map((d) => bySlug(d.wine)), ...favourites])]
 
 const Tip = ({ children }) => (
   <p className="tip mt-4 max-w-[44ch] border-l-[3px] border-claret pl-3.5 text-ink/90 wide:mt-6">{children}</p>
 )
 
-const Stop = ({ id, height, side, label, corners, extra, children }) => (
+// leaves: the words scroll away under the bar at the top instead of fading first
+const Stop = ({ id, height, side, label, corners, leaves, extra, children }) => (
   <section id={id} data-stop={id} aria-label={label} style={{ height }} className="relative">
-    <div className="stage" data-side={side}><div className={`copy ${corners ? 'corners' : ''}`}>{children}</div>{extra}</div>
+    <div className="stage" data-side={side}><div data-under={leaves} className={`copy ${corners ? 'corners' : ''}`}>{children}</div>{extra}</div>
   </section>
 )
 
 // A small shelf. The bottle you pick steps forward, and its wine glides into the hero.
-const Shelf = ({ value, onChange, wine, onOpen, show }) => (
+const Shelf = ({ value, onChange, wine, show }) => (
   <div className="shelf">
     <div className="shelf-head">
       <p id="shelf-title" className="font-semibold">{copy.hero.pick}</p>
-      <button type="button" className="link min-h-11" onClick={() => onOpen(wine.slug)}>{wine.name}{price(wine, ', ')}</button>
+      <a className="link inline-flex min-h-11 items-center" href={cellarLink(wine)}>{wine.name}</a>
     </div>
     <div className="shelf-row" role="radiogroup" aria-labelledby="shelf-title">
-      {styleKeys.map((k) => (
+      {heroKeys.map((k) => (
         <label key={k} className="shelf-item">
           <input type="radio" className="sr-only" name="hero-style" checked={value === k} onChange={() => onChange(k)} />
           <img src={show ? `/bottles/${byStyle(k).slug}.webp` : undefined} alt="" width="26" height="72" fetchPriority="low" decoding="async" draggable="false" />
-          <span>{styles[k].label}</span>
+          <span>{styles[k].short || styles[k].label}</span>
         </label>
       ))}
     </div>
   </div>
 )
 
-export default function Story({ style, setStyle, dish, setDish, rare, setRare, onOpen, onStyle, collection, covered }) {
+export default function Story({ style, setStyle, dish, setDish, pick, setPick, onStyle, collection }) {
   const root = useRef(null), canvas = useRef(null), paper = useRef(null), scene = useRef(null), toy = useRef(null), bar = useRef(null)
   const [active, setActive] = useState('pour')
   const [flat, setFlat] = useState(false)
   const [near, setNear] = useState(0) // pictures load after the 3D code: the loading screen hides them until then
-  const s = styles[style], wine = byStyle(style), d = dishes[dish], paired = bySlug(d.wine), old = bySlug(rare)
+  const s = styles[style], wine = byStyle(style), d = dishes[dish], paired = bySlug(d.wine), shown = bySlug(pick)
 
   useEffect(() => {
     let dead = false, off = () => {}
@@ -77,6 +78,9 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
           if (L.linked && i === L.a) o = 1 - fade(0.04, 0.34, L.out)
           if (L.linked && i === L.a + 1) o = fade(0.62, 0.94, L.out)
           if (c.o !== o) { c.o = o; c.style.opacity = o }
+          // The words drift the way the page moves while they change over. The hero's stay put: the models are placed around them.
+          const y = w.reduced || !i || o === 1 ? 0 : ((1 - o) * (i === L.a ? -22 : 22)).toFixed(1)
+          if (c.y !== y) { c.y = y; c.style.transform = y ? `translate3d(0,${y}px,0)` : '' }
           if (c.w !== o < 0.5) c.classList.toggle('waiting', (c.w = o < 0.5))
         })
         for (const el of drawings) {
@@ -119,16 +123,13 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
   }, [])
 
   const wants = useRef({})
-  wants.current = { story: wine, pair: paired, rare: old }
+  wants.current = { story: wine, pair: paired, rare: shown }
   const last = useRef(style)
   useEffect(() => {
-    const way = styleKeys.indexOf(style) < styleKeys.indexOf(last.current) ? -1 : 1
+    const way = heroKeys.indexOf(style) < heroKeys.indexOf(last.current) ? -1 : 1
     last.current = style
     scene.current?.setWines(wants.current, way)
-  }, [style, dish, rare])
-
-  // A bottle's own page covers everything, so the scene behind it rests.
-  useEffect(() => { const t = setTimeout(() => { if (scene.current) scene.current.covered = covered }, covered ? 450 : 0); return () => clearTimeout(t) }, [covered])
+  }, [style, dish, pick])
 
   return (
     <>
@@ -142,7 +143,7 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
       {flat && <img src={`/bottles/${wine.slug}.webp`} alt="" className="fixed top-[28svh] left-1/2 h-[40svh] -translate-x-1/2 wide:top-[12svh] wide:left-[52%] wide:h-[80svh]" />}
 
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 h-[3px] wide:hidden"><div ref={bar} className="h-full origin-left scale-x-0 bg-claret" /></div>
-      <nav aria-label="Steps" className={`fixed top-1/2 right-3 z-20 rail hidden -translate-y-1/2 transition-opacity wide:block ${['pair', 'rare'].includes(active) ? 'pointer-events-none invisible opacity-0' : ''}`}>
+      <nav aria-label="Steps" className={`fixed top-1/2 right-3 z-20 rail hidden -translate-y-1/2 transition-opacity wide:block ${['pair', 'cellar'].includes(active) ? 'pointer-events-none invisible opacity-0' : ''}`}>
         <ul>
           {[['pour', 'Welcome'], ['choose', 'Our shelf'], ['growers', 'Growers'], ['taste', 'Tasting'], ['ready', 'Arrival']].map(([id, name]) => (
             <li key={id}><a href={`#${id}`} aria-current={active === id ? 'step' : undefined} className="group flex h-11 items-center justify-end gap-3 pr-1 font-semibold">
@@ -157,7 +158,7 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
         <Stop id="pour" height="135svh" label="Welcome" corners extra={!flat && <HeroPlay scene={scene} bind={toy} />}>
           <Heading as="h1" {...copy.hero} />
           <p className="hide-short max-w-[46ch]">{copy.hero.text}</p>
-          <Shelf value={style} onChange={setStyle} wine={wine} onOpen={onOpen} show={near > 0} />
+          <Shelf value={style} onChange={setStyle} wine={wine} show={near > 0} />
           <a href="#wines" className="btn mt-4 wide:mt-6">{copy.hero.cta}</a>
         </Stop>
 
@@ -180,13 +181,13 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
           <button type="button" className="btn btn-line mt-4 wide:mt-6" onClick={() => scene.current?.swirl()}>{copy.taste.action}</button>
         </Stop>
 
-        <Stop id="ready" height="135svh" label="When it arrives">
+        <Stop id="ready" height="135svh" leaves label="When it arrives">
           <Heading {...copy.ready} />
           <p className="mt-3 max-w-[46ch] wide:mt-6">{copy.ready.text}</p>
-          <Tip>{wine.name} is best at {s.headTemp}. {s.chill} does it.</Tip>
+          {wine.serve && <Tip>{wine.name} is best at {wine.serve}. {s.chill} does it.</Tip>}
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 wide:mt-6">
             <button type="button" className="btn" onClick={() => onStyle(style)}>See our {s.plural}</button>
-            <button type="button" className="link min-h-11" onClick={() => onOpen(wine.slug)}>See {wine.name}</button>
+            <a className="link inline-flex min-h-11 items-center" href={cellarLink(wine)}>See {wine.name}</a>
           </div>
         </Stop>
 
@@ -199,26 +200,22 @@ export default function Story({ style, setStyle, dish, setDish, rare, setRare, o
           </div>
           <div aria-live="polite" className="mt-4 min-h-[8.5rem] wide:mt-8">
             <p className="font-label text-3xl leading-tight wide:text-4xl">{paired.name}</p>
-            <p className="font-semibold">{paired.grape.split(',')[0]} from {place(paired)}{price(paired, ', ')}</p>
-            <p className="mt-2 max-w-[42ch]">{d.why}</p>
+            <p className="font-semibold">{[producers[paired.producer].name, paired.region].filter(Boolean).join(', ')}</p>
+            <p className="mt-2 max-w-[42ch]">{paired.food}</p>
           </div>
-          <button type="button" className="btn mt-3" onClick={() => onOpen(paired.slug)}>See {paired.name}</button>
+          <a className="btn mt-3" href={cellarLink(paired)}>See {paired.name}</a>
         </Stop>
 
-        <Stop id="rare" height="140svh" label="Rare bottles">
+        <Stop id="cellar" height="140svh" leaves label="The Cellar">
           <div>
-            <Heading {...copy.rare} />
-            <p className="hide-short mt-3 hidden max-w-[48ch] wide:block">{copy.rare.text}</p>
-            <div className="row-scroll mt-4 wide:flex-wrap" role="group" aria-label="Rare bottle">
-              {rares.map((w) => <button key={w.slug} type="button" className="chip shrink-0" aria-pressed={rare === w.slug} onClick={() => setRare(w.slug)}>{place(w)} {w.vintage}</button>)}
+            <Heading {...copy.entrance} />
+            <p className="hide-short mt-3 max-w-[46ch] wide:mt-6">{copy.entrance.text}</p>
+            <div className="row-scroll mt-4 wide:flex-wrap" role="group" aria-label="Bottle on show">
+              {favourites.map((w) => <button key={w.slug} type="button" className="chip shrink-0" aria-pressed={pick === w.slug} onClick={() => setPick(w.slug)}>{w.name}</button>)}
             </div>
-            <div aria-live="polite" className="mt-3 wide:mt-5">
-              <p><strong className="font-semibold">{fills[old.fill]}.</strong> {fillNotes[old.fill]}</p>
-              <p className="mt-1.5 text-ink/90">{old.condition}. {old.storage}.</p>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <button type="button" className="btn" onClick={() => onOpen(old.slug)}>See this bottle</button>
-              <a className="link inline-flex min-h-11 items-center" href={`/contact/?wine=${old.slug}`}>Ask about it</a>
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 wide:mt-6">
+              <a className="btn" href="/cellar/">{copy.entrance.cta}</a>
+              <a className="link inline-flex min-h-11 items-center" href={cellarLink(shown)}>See {shown.name}</a>
             </div>
           </div>
         </Stop>

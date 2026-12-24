@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { useArrivals } from './arrive.js'
 import { shop } from './config.js'
-import { bySlug, place, wines } from './data/wines.js'
+import { bySlug, wines } from './data/wines.js'
+import { producers } from './data/producers.js'
 import { story } from './data/story.js'
 import { Footer, Header } from './components/Frame.jsx'
 import { Heading, Icon } from './components/ui.jsx'
 
 const copy = story.contact
-const title = (w) => `${w.name}${w.vintage === 'NV' ? '' : ` ${w.vintage}`}`
+const title = (w) => (w.name.includes(producers[w.producer].name) ? w.name : `${producers[w.producer].name} ${w.name}`)
 const blank = { name: '', email: '', where: '', message: '' }
 
 const Field = ({ label, hint, error, id, as: As = 'input', ...p }) => (
@@ -18,6 +20,7 @@ const Field = ({ label, hint, error, id, as: As = 'input', ...p }) => (
 )
 
 export default function Contact() {
+  useArrivals()
   const [topic, setTopic] = useState('order'), [picked, setPicked] = useState([]), [form, setForm] = useState(blank)
   const [errors, setErrors] = useState({}), [state, setState] = useState('idle'), [copied, setCopied] = useState(false), done = useRef(null)
   // Arriving from a wine's page brings that wine along.
@@ -26,7 +29,7 @@ export default function Contact() {
 
   const set = (e) => { const { name, value } = e.target; setForm((f) => ({ ...f, [name]: value })); setErrors((x) => ({ ...x, [name]: undefined })) }
   const list = picked.map(bySlug), subject = `${copy.topics[topic]}${list.length ? `: ${list.map(title).join(', ')}` : ''}`
-  const body = [form.message.trim(), list.length && `Wines:\n${list.map((w) => `- ${title(w)}, ${w.producer}`).join('\n')}`, form.where && `Going to: ${form.where}`, `${form.name}\n${form.email}`].filter(Boolean).join('\n\n')
+  const body = [form.message.trim(), list.length && `Wines:\n${list.map((w) => `- ${title(w)}`).join('\n')}`, form.where && `Going to: ${form.where}`, `${form.name}\n${form.email}`].filter(Boolean).join('\n\n')
 
   const send = async (e) => {
     e.preventDefault()
@@ -50,7 +53,7 @@ export default function Contact() {
 
   return (
     <>
-      <Header home="/" />
+      <Header home="/" page="/contact/" />
       <main data-solid className="blush grain relative min-h-svh px-5 pt-28 pb-24 wide:px-[6.5vw] wide:pt-40 wide:pb-36">
         <div className="grid gap-12 lg:grid-cols-[5fr_7fr] lg:gap-[7vw]">
           <div>
@@ -84,7 +87,7 @@ export default function Contact() {
                 <label htmlFor="wine" className="mb-1.5 block font-semibold">Which wines?{topic !== 'order' && <span className="font-normal text-soft"> (optional)</span>}</label>
                 <select id="wine" value="" className="field" onChange={(e) => { const v = e.target.value; setPicked((p) => [...p, v]); setErrors((x) => ({ ...x, message: undefined })) }}>
                   <option value="" disabled>{picked.length ? 'Add another wine' : 'Choose a wine'}</option>
-                  {wines.filter((w) => !picked.includes(w.slug)).map((w) => <option key={w.slug} value={w.slug}>{title(w)}, {place(w)}</option>)}
+                  {wines.filter((w) => !picked.includes(w.slug)).map((w) => <option key={w.slug} value={w.slug}>{title(w)}</option>)}
                 </select>
                 {!!list.length && (
                   <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-2" aria-label="Wines you chose">

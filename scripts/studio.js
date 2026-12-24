@@ -12,11 +12,19 @@ import * as O from '../src/three/objects.js'
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
 window.ready = fontsReady().then(() => true)
 window.slugs = wines.map((w) => w.slug)
-window.shoot = (slug) => {
+// The small picture of each bottle, all to the same scale and on a clear ground.
+window.shoot = async (slug) => {
   const c = canvas(260, 720), v = new BottleViewer(c, wines.find((w) => w.slug === slug), { ground: '#f1ede8', still: true })
-  v.size(520, 1440, 36, 1.5)
+  await v.b.ready; v.size(520, 1440, 38, 1.2)
   const out = canvas(260, 720); out.getContext('2d').drawImage(c, 0, 0, 260, 720)
   const url = out.toDataURL('image/webp', 0.86); v.dispose(); return url
+}
+
+window.shootReal = async (slug, turn = 0) => {
+  const c = canvas(600, 1400), v = new BottleViewer(c, wines.find((w) => w.slug === slug), { ground: '#f1ede8', still: true })
+  await v.b.ready; v.angle = turn; v.size(600, 1400, Math.max(34, v.b.spec.H * 1.1), 1)
+  const out = canvas(600, 1400), x = out.getContext('2d'); x.fillStyle = '#f1ede8'; x.fillRect(0, 0, 600, 1400); x.drawImage(c, 0, 0)
+  const url = out.toDataURL('image/png'); v.dispose(); return url
 }
 
 // Engraving: line weight follows the light, line direction follows the form.

@@ -2,9 +2,9 @@
 // In a title, *asterisks* mark the words that get the hand-drawn underline.
 export const story = {
   hero: {
-    kicker: 'Wines of every kind and rarity',
+    kicker: 'Red, white, sparkling and more',
     title: 'Everything *worth opening*',
-    text: 'Nicotawine is a small wine company with a cellar behind it. We keep honest bottles for tonight, and rare ones for the nights you remember.',
+    text: 'Nicotawine is a small wine company with a cellar behind it. It holds 34 bottles from ten producers, from a Barolo to a cocktail without alcohol.',
     pick: 'What are you drinking?',
     cta: 'See all wines',
     play: {
@@ -22,7 +22,7 @@ export const story = {
   choose: {
     kicker: 'A short list, on purpose',
     title: 'We choose *every bottle* ourselves',
-    text: 'Red, white, rosé, sparkling and fortified. We keep the shelf small enough to know each wine on it, who made it and why it earned the space.',
+    text: 'Red, white, rosé, sparkling, fruit Moscato, a brandy and two without alcohol. We keep the shelf small enough to know each wine on it, who made it and why it earned the space.',
     tip: 'On a label, the producer’s name tells you more than a medal does.',
   },
   growers: {
@@ -44,10 +44,25 @@ export const story = {
     text: 'Every bottle has a card with the grower’s story, what to eat with it and how to serve it, so there is nothing to look up.',
   },
   pair: { kicker: 'Not sure what to choose?', title: 'Tell us *what’s for dinner*' },
-  rare: {
-    kicker: 'The rare cellar',
-    title: 'Old bottles, *honestly described*',
-    text: 'We hold each one up to the light, check the level and the cork, and tell you what we find. If we wouldn’t open it ourselves, we don’t list it.',
+  entrance: { // on the home page
+    kicker: 'The Cellar',
+    title: 'Pick up *any bottle*',
+    text: 'All 34 are here in 3D, made after the real ones. Turn a bottle, pour it, and read where it comes from and how to serve it.',
+    cta: 'Go into The Cellar',
+  },
+  cellar: { // the page itself
+    name: 'The Cellar',
+    pour: 'Pour it',
+    stand: 'Stand it up',
+    turn: 'Turn it',
+    read: 'See details',
+    find: {
+      hint: 'Find a bottle', label: 'Find a bottle by wine, producer, grape, place or food',
+      makers: 'Our producers', every: 'Every bottle', clear: 'Clear', close: 'Close the search',
+      all: (n) => `Put all ${n} on the shelf`, count: (n) => `${n} ${n === 1 ? 'bottle' : 'bottles'}`,
+      none: (q) => `No bottle here matches “${q}”.`, tip: 'Try a producer, a grape, a place or a dish. Or start with one of these:',
+    },
+    index: { kicker: 'The whole cellar', title: 'Every bottle, *by producer*' },
   },
   collection: { kicker: 'The collection', title: 'Find *your bottle*' },
   order: {

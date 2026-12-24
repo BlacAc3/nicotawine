@@ -1,8 +1,9 @@
 import { Color, DirectionalLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
-import { styles } from '../data/styles.js'
+import { look } from '../data/styles.js'
 import { LIGHT, studio } from './materials.js'
 import { makeBottle, makeGlass, makeShadow } from './props.js'
 import { Play, REST } from './play.js'
+import { steady } from './ripples.js'
 import { barrel, corkProp, corkscrew, grapeCluster } from './objects.js'
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -19,7 +20,7 @@ export const stops = [
   { id: 'taste', box: [-5.8, 12.4, 15, 26], side: -1, pitch: 17 },
   { id: 'ready', box: [0, 15.5, 23, 33], side: 1, pitch: 8 },
   { id: 'pair', box: [0, 15.5, 23, 33], side: -1, pitch: 8 },
-  { id: 'rare', box: [5.2, 17.5, 13, 27], tallBox: [5.2, 15, 13, 32], side: 1, pitch: 2 },
+  { id: 'cellar', box: [5.2, 17.5, 13, 27], tallBox: [5.2, 15, 13, 32], side: 1, pitch: 2 },
 ]
 const LAST_STORY = 4
 const TAKES = 6 // frames in the hidden rehearsal: pour, shake, overflow
@@ -33,10 +34,11 @@ const drifters = [
   { stop: 2, make: grapeCluster, wide: [0.94, 0.4, 0.4], tall: [0.92, 0.23, 0.19], rot: [0.1, 0, 0.12], spin: 0.6 },
   { stop: 6, make: barrel, wide: [0.96, 0.8, 0.52], tall: [0.94, 0.37, 0.2], rot: [0.5, 0, 0.32], spin: 0.35 },
 ]
-const grapeColour = { red: '#4a0f38', white: '#868f36', rose: '#8f3650', sparkling: '#8d9240', fortified: '#2a1030' }
+const grapeColour = { white: '#868f36', rose: '#8f3650', sparkling: '#8d9240', fruit: '#8d9240' }, dark = '#4a0f38'
 
 export class WineScene {
-  constructor(canvas, { reduced, onFrame, onPlay }) {
+  constructor(canvas, { reduced, onFrame, onPlay, stops: own = stops, props = drifters }) {
+    this.stops = own; this.turned = 0; this.glide = false // turned: how far the visitor has turned the bottle; glide: bottles slide in while standing too
     this.reduced = reduced; this.onFrame = onFrame; this.onPlay = onPlay;
     const r = (this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }))
     r.setClearColor(0, 0)
@@ -49,11 +51,11 @@ export class WineScene {
     this.bottles = new Map(); this.glasses = new Map()
     this.shB = makeShadow('#3a2c30', 18, 8.5); this.shG = makeShadow('#3a2c30', 14, 6.5); this.tint = makeShadow('#6d1128', 12, 5)
     this.scene.add(this.shB, this.shG, this.tint)
-    this.play = new Play(this.scene, this.back, reduced); this.play.at = GX
+    this.play = new Play(this.scene, this.back, reduced); this.play.at = GX; steady(this.play)
     this.slide = this.slideV = this.slideA = 0; this.way = 1; this.viewW = 70
-    this.T = 0; this.holds = stops.map(() => 0); this.time = 0
+    this.T = 0; this.holds = own.map(() => 0); this.time = 0
     this.phase = 0; this.omega = 0; this.amp = 0; this.kick = 0; this.spin = 0; this.v = 0
-    this.drift = drifters.map((d) => ({ ...d, obj: null }))
+    this.drift = props.map((d) => ({ ...d, obj: null }))
     this.want = {}; this.tmp = new Vector3()
     this.loop = this.loop.bind(this)
   }
@@ -63,22 +65,22 @@ export class WineScene {
     if (!b) { b = makeBottle(w, this.back); b.group.visible = false; this.scene.add(b.group); this.bottles.set(w.slug, b) }
     return b
   }
-  glass(style) {
-    let g = this.glasses.get(style)
-    if (!g) { g = makeGlass(style, this.back, this.edge); g.group.visible = false; this.scene.add(g.group); this.glasses.set(style, g) }
+  // Every drink has a glass of its own, because the glass holds its colour.
+  glass(w) {
+    let g = this.glasses.get(w.slug)
+    if (!g) { g = makeGlass(look(w), this.back, this.edge); g.group.visible = false; this.scene.add(g.group); this.glasses.set(w.slug, g) }
     return g
   }
   show(w, auto) {
     if (this.b) { this.b.group.visible = false; this.g.group.visible = false }
     this.wine = w
-    this.b = this.bottle(w); this.g = this.glass(w.style)
+    this.b = this.bottle(w); this.g = this.glass(w)
     this.b.group.visible = this.g.group.visible = true
-    const s = styles[w.style]
-    this.tint.material.color.set(s.dot)
+    this.tint.material.color.set(this.g.style.dot)
     this.play.serve(this.b, this.g, auto)
   }
   // Build and upload the next pair before it moves, not in the middle of its entrance.
-  ready(w) { const b = this.bottle(w); this.glass(w.style); b.group.traverse((o) => o.material?.map && this.renderer.initTexture(o.material.map)) }
+  ready(w) { const b = this.bottle(w); this.glass(w); b.group.traverse((o) => o.material?.map && this.renderer.initTexture(o.material.map)) }
   // way: 1 brings the next wine in from the right, -1 from the left
   setWines(want, way = 1) { this.want = want; this.way = way; this.dirty = true }
   // Clear up and bring in a fresh glass, the same way a new wine arrives.
@@ -116,13 +118,14 @@ export class WineScene {
   // drawn once so the graphics card holds it, then a short pour and spill nobody sees. After that
   // nothing on the page has to be made while it moves. `all`: every wine the scene can show.
   async prepare(dead, all, onStep) {
-    const { renderer: r, scene, camera } = this, { fluid } = this.play, todo = [], styles = [...new Set(all.map((w) => w.style))]
+    const { renderer: r, scene, camera } = this, { fluid } = this.play, todo = []
     r.setRenderTarget(fluid.rt); const shaders = [r.compileAsync(fluid.stage, camera)]; r.setRenderTarget(null)
     const prop = (o) => () => { o.obj = o.make(); o.obj.visible = false; scene.add(o.obj) }
     // One model of every kind first: their shaders then compile in the background while the rest is built.
-    todo.push(() => { scene.environment = studio(r) }, () => this.bottle(all[0]), ...styles.map((k) => () => this.glass(k)), ...this.drift.map(prop))
+    todo.push(() => { scene.environment = studio(r) }, () => this.bottle(all[0]), ...all.map((w) => () => this.glass(w)), ...this.drift.map(prop))
     todo.push(() => { shaders.push(r.compileAsync(scene, camera)) })
     for (const w of all.slice(1)) todo.push(() => this.bottle(w))
+    todo.push(() => Promise.all(all.map((w) => this.bottles.get(w.slug).ready))) // their labels
     for (const w of all) todo.push(() => this.bottles.get(w.slug).group.traverse((o) => o.material?.map && r.initTexture(o.material.map)))
     todo.push(() => Promise.all(shaders), () => this.touch())
     for (let i = 0; i < TAKES; i++) todo.push(() => this.rehearse(i, all[0]))
@@ -201,7 +204,7 @@ export class WineScene {
     this.group = group; this.away = false
     if (this.next) {
       const before = this.spin
-      this.spin = Math.min(1, this.spin + dt / (this.reduced ? 0.01 : this.T < 0.4 ? 1.25 : 0.75))
+      this.spin = Math.min(1, this.spin + dt / (this.reduced ? 0.01 : this.T < 0.4 || this.glide ? 1.25 : 0.75))
       if (before < 0.5 && this.spin >= 0.5) this.show(this.want[group], this.T < 0.2)
       if (this.spin >= 1) { this.spin = 0; this.next = null }
     }
@@ -226,7 +229,7 @@ export class WineScene {
   calm(L) {
     const p = this.play, y = scrollY, was = this.seenAt, same = was && was.y === y && was.want === this.want && !this.dirty
     this.seenAt = { y, want: this.want }; this.dirty = false
-    const busy = !same || !this.wine || this.spin || this.next || this.moving > 2e-4 || this.v > 2e-3 || this.amp > 2e-3 || this.kick || this.wine.style === 'sparkling' || p.busy(L.a === 0)
+    const busy = !same || !this.wine || this.spin || this.next || this.moving > 2e-4 || this.v > 2e-3 || this.amp > 2e-3 || this.kick || this.g.style.bubbles || p.busy(L.a === 0)
     this.stillFor = busy ? 0 : (this.stillFor || 0) + 1
     return this.stillFor > 20
   }
@@ -242,9 +245,9 @@ export class WineScene {
 
     // Bottle: described by its mouth and its tilt, so the pour always lands in the glass.
     // Changing wine in the hero: the pair glides off and the next one glides in, wine swaying.
-    const near = 1 - smooth(0.1, 0.5, T), far = this.viewW / 2 + 24
+    const near = 1 - smooth(0.1, 0.5, T), run = this.glide ? 1 : near, far = this.viewW / 2 + 24
     const gone = this.spin < 0.5 ? (this.spin * 2) ** 2.4 : -((2 - this.spin * 2) ** 2.4)
-    const slide = this.spin && !this.reduced ? -this.way * far * gone * near : 0
+    const slide = this.spin && !this.reduced ? -this.way * far * gone * run : 0
     const jumped = Math.abs(slide - this.slide) > far * 0.9, sv = jumped ? this.slideV : (slide - this.slide) / Math.max(dt, 0.004)
     this.slideA = mix(this.slideA, clamp((sv - this.slideV) / Math.max(dt, 0.004), -1100, 1100), 0.4)
     if (Math.abs(this.slideA) < 1) this.slideA = 0
@@ -254,7 +257,7 @@ export class WineScene {
     const th = play.th * (1 - e01)
     const mouthX = mix(GX + 2.5, BX, e01) + slide * 1.12, mouthY = mix(mix(Math.max(gH + 5, 28.5), gH + 3, pouring), H, e01) + Math.sin(e01 * Math.PI) * 5
     const away = 48 * e12 * (1 - e34)
-    const turn = this.spin * Math.PI * 2 * (1 - near) + e01 * Math.PI * 2 + (T < 3 ? mix(0, mix(-0.5, 0.45, holds[1]), e01) * (1 - e12) : 0)
+    const turn = this.spin * Math.PI * 2 * (1 - run) + this.turned * e01 + e01 * Math.PI * 2 + (T < 3 ? mix(0, mix(-0.5, 0.45, holds[1]), e01) * (1 - e12) : 0)
       + (T > 5 ? e56 * mix(-0.3, 0.3, holds[6]) : -0.12 * e34)
     b.group.rotation.set(0, 0, th); b.group.rotateY(turn)
     b.group.position.set(mouthX + H * Math.sin(th) + away, mouthY - H * Math.cos(th), 0)
@@ -282,7 +285,7 @@ export class WineScene {
     g.group.rotation.set(0, 0, tilt - orbit * cx * 0.035); g.group.rotateX(orbit * cz * 0.035)
     g.group.position.set(gx + py * Math.sin(tilt), lift + py * (1 - Math.cos(tilt)), orbit * cz + play.gz)
     g.group.visible = e56 < 0.98
-    const shrink = this.spin && near < 0.5 ? 1 - 0.25 * Math.sin(this.spin * Math.PI) : 1
+    const shrink = this.spin && run < 0.5 ? 1 - 0.25 * Math.sin(this.spin * Math.PI) : 1
     g.group.scale.setScalar(shrink)
 
     const ml = play.ml, { room } = play, soft = (v) => room * Math.tanh(v / room)
@@ -306,7 +309,7 @@ export class WineScene {
 
   frame() {
     const { T, W, canvasH, vh, camera: c, wide } = this
-    const i = Math.min(stops.length - 1, Math.floor(T)), j = Math.min(stops.length - 1, i + 1), e = smooth(0, 1, T - i)
+    const { stops } = this, i = Math.min(stops.length - 1, Math.floor(T)), j = Math.min(stops.length - 1, i + 1), e = smooth(0, 1, T - i)
     const need = (k) => {
       const { side, pitch } = stops[k], box = (!wide && stops[k].tallBox) || stops[k].box, r = this.regions[k]
       const tall = Math.max(box[3] / r.h, (box[2] / r.w) * (vh / W)) // world height shown over one viewport
@@ -334,7 +337,7 @@ export class WineScene {
       const ox = (fx - cx) * tall * (W / vh), oy = (cy - (fyy + rel * 1.1)) * tall
       m.position.set(x + ox, y + oy * Math.cos(p) + depth * Math.sin(p), -oy * Math.sin(p) + depth * Math.cos(p))
       m.rotation.set(o.rot[0], o.rot[1] + rel * 2.2 * o.spin, o.rot[2] + rel * 0.25)
-      if (m.userData.berries) m.userData.berries.color.set(grapeColour[this.wine.style])
+      if (m.userData.berries) m.userData.berries.color.set(grapeColour[this.wine.group] || dark)
     }
   }
 

@@ -62,10 +62,18 @@ export function throughMaterial({ back, wine, glass = [0, 0, 0], mode, rough = 0
         lit += uBack * exp(-uWine * ${mode === 'surface' ? '1.4) * lens * .12' : '1.9) * lens * .5'};
         ${mode === 'body' ? `lit = mix(lit, uBack * exp(-uWine * .8), .55 * smoothstep(.2, .02, under));
         lit *= 1. - .22 * smoothstep(.5, .22, under) * smoothstep(.12, .24, under);` : ''}`}
+        ${mode === 'bottle' ? '// The room reflects off dark glass as a faint grey veil. Real bottles read near black, so take most of it back.\nlit -= .009;' : ''}
         totalEmissiveRadiance += lit;`)
   }
   m.customProgramCacheKey = () => 'through-' + mode
   m.userData.u = u
+  return m
+}
+
+// A painted bottle: nothing shows through. It keeps the same controls as clear glass, which it ignores.
+export function paintMaterial(colour) {
+  const m = new MeshPhysicalMaterial({ color: new Color(colour).multiplyScalar(0.78), roughness: 0.34, specularIntensity: 0.6 })
+  m.userData.u = { uUp: { value: new Vector3(0, 1, 0) }, uLevel: { value: 99 } }
   return m
 }
 

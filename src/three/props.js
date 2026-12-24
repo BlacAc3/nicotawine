@@ -2,61 +2,75 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshBasicMaterial,
   MeshPhysicalMaterial, PlaneGeometry, Points, PointsMaterial, TorusGeometry, Vector2,
 } from 'three'
-import { bottles, bottlePoints, bowlTable, glasses, glassPoints } from './shapes.js'
-import { backLabel, frontLabel } from './label.js'
-import { crystalMaterial, throughMaterial } from './materials.js'
-import { styles } from '../data/styles.js'
+import { bottles, bottlePoints, bowlTable, glasses, glassPoints, radiusAt } from './shapes.js'
+import { canvasMap, loadImage, photoMap } from './label.js'
+import { art, drawCapsule, drawLabel } from './artwork.js'
+import { dress } from './dress.js'
+import { crystalMaterial, paintMaterial, throughMaterial } from './materials.js'
 import { makeFilm } from './film.js'
-
-export const bottleOf = (w) => w.bottle || styles[w.style].bottle
-const glassTint = { // colour of the bottle glass itself
-  red: [2.1, 1.25, 2.4], white: [0.2, 0.1, 0.42], rose: [0.015, 0.015, 0.02], sparkling: [1.75, 1.5, 2.6], fortified: [1.1, 1.15, 1.9],
-}
 
 // Bottles of the same shape share one body.
 const made = new Map()
 const once = (key, make) => { if (!made.has(key)) made.set(key, make()); return made.get(key) }
 
-export function makeBottle(wine, back) {
-  const spec = bottles[bottleOf(wine)], g = new Group(), s = styles[wine.style]
-  const aged = wine.rare && wine.vintage < 2000
-  const glassMat = throughMaterial({
-    back, mode: 'bottle', glass: wine.rare ? [0.5, 0.34, 0.64] : glassTint[wine.style],
-    wine: aged ? [0.26, 1.05, 1.2] : s.sigma,
-  })
-  glassMat.userData.u.uLevel.value = spec.fills[wine.fill ?? 0]
-  g.add(new Mesh(once(spec, () => new LatheGeometry(bottlePoints(spec), 72)), glassMat))
+// Foil pressed by hand over a wired cork: creased above y0, smooth below. Whole-number waves, so the creases meet all the way round.
+function crumple(geo, y0) {
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = Math.min(1, Math.max(0, (y - y0) / 0.5)) * Math.min(1, Math.hypot(x, z))
+    const n = Math.abs(Math.sin(4 * a + 2.3 * y + 1.4 * Math.sin(3.1 * y))) + Math.abs(Math.sin(7 * a - 3.7 * y + Math.sin(2 * a))) * 0.8 + Math.abs(Math.sin(11 * a + 5.3 * y)) * 0.4
+    const f = 1 + k * 0.05 * (n - 0.9); p.setXYZ(i, x * f, y, z * f)
+  }
+  geo.computeVertexNormals(); return geo
+}
+const finer = (pts) => pts.flatMap((p, i) => { const q = pts[i + 1]; if (!q) return [p]; const n = Math.max(1, Math.ceil(p.distanceTo(q) / 0.09)); return Array.from({ length: n }, (_, j) => p.clone().lerp(q, j / n)) })
 
-  const label = (tex, r, y0, y1, arc, turn) => {
-    const m = new Mesh(new CylinderGeometry(r, r, y1 - y0, 48, 1, true, turn - arc / 2, arc),
-      new MeshPhysicalMaterial({ map: tex, color: '#b9b9b9', roughness: 0.85, specularIntensity: 0.25 }))
-    m.position.y = (y0 + y1) / 2
+// A real bottle: its traced outline, its own glass, wine, capsule and label.
+// Swap in the finished drawing once its pictures have loaded.
+const redraw = (map, cv) => { const c = map.image.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(cv, 0, 0); map.needsUpdate = true }
+
+export function makeBottle(wine, back) {
+  const own = dress[wine.slug], spec = own?.foil ? once(wine.shape + own.foil, () => ({ ...bottles[wine.shape], foil: own.foil })) : bottles[wine.shape], g = new Group()
+  const glassMat = wine.paint ? paintMaterial(wine.paint) : throughMaterial({ back, mode: 'bottle', glass: wine.bottleGlass, wine: wine.liquid, rough: 0.08 })
+  glassMat.userData.u.uLevel.value = spec.fills[0]
+  g.add(new Mesh(once(spec, () => new LatheGeometry(bottlePoints(spec), 96)), glassMat))
+
+  // Labels are cut from the bottle's own surface, so they follow its taper.
+  const label = (map, y0, y1, arc, turn, clear) => {
+    const pts = Array.from({ length: 25 }, (_, i) => { const y = y0 + ((y1 - y0) * i) / 24; return new Vector2(radiusAt(spec, y) + 0.025, y) })
+    const m = new Mesh(new LatheGeometry(pts, 72, turn - arc / 2, arc), new MeshPhysicalMaterial({ map, color: '#b9b9b9', roughness: 0.8, specularIntensity: 0.25, transparent: !!clear }))
     g.add(m)
   }
-  const [y0, y1] = spec.label, h = y1 - y0, r = spec.r + 0.03
-  label(frontLabel(wine), r, y0, y1, (h * 900) / 1080 / r, 0)
-  label(backLabel(wine), r, y0 + 1, y1, ((h - 1) * 760) / 800 / r, Math.PI)
+  const [y0, y1] = spec.label, r = radiusAt(spec, (y0 + y1) / 2)
+  let ready = Promise.resolve()
+  if (own) ready = Promise.all(own.pieces.map((p) => { const m = photoMap(`/labels/${p.src}.webp`); label(m.map, p.y0, p.y1, p.a1 - p.a0, (p.a0 + p.a1) / 2, p.clear); return m.ready }))
+  else if (wine.label.draw) {
+    const cv = drawLabel(wine), map = canvasMap(cv)
+    ready = Promise.all(art[wine.label.draw].images(wine).map((n) => n && loadImage(`/labels/${n}.webp`))).then((ims) => redraw(map, drawLabel(wine, ims)))
+    label(map, y0, y1, ((y1 - y0) * cv.width) / cv.height / r * (wine.label.wide ?? 1), 0, true)
+  }
+  else { const p = photoMap(`/labels/${wine.slug}.webp`); ready = p.ready; label(p.map, y0, y1, (wine.label.arc ?? 224) * Math.PI / 180, 0, wine.label.cut) }
 
-  // Foil: a sleeve that stays, and a cap with its cork that lifts off.
-  const foil = new MeshPhysicalMaterial({ color: new Color(wine.label.f).multiplyScalar(0.5), roughness: 0.4, metalness: 0.4, side: DoubleSide })
-  const pts = bottlePoints(spec).filter((p) => p.y >= spec.foil && p.x > 1).map((p) => new Vector2(p.x + 0.05, p.y))
-  const sleeveTop = spec.H - 1.2
-  // Skip the inside of the mouth, then split at the lip.
-  const outer = pts.filter((p, i) => i === 0 || p.y >= pts[i - 1].y)
-  g.add(new Mesh(new LatheGeometry([...outer.filter((p) => p.y < sleeveTop), new Vector2(spec.neck + 0.06, sleeveTop)], 48), foil))
-  const cap = new Group(), nr = spec.neck + 0.24
-  const crown = wine.style === 'sparkling' ? 1.5 : 0.08
-  cap.add(new Mesh(new LatheGeometry([new Vector2(nr - 0.1, sleeveTop), new Vector2(nr, sleeveTop + 0.15), new Vector2(nr, spec.H + crown - 0.25), new Vector2(nr - 0.25, spec.H + crown), new Vector2(0, spec.H + crown + 0.02)], 40), foil))
-  const cork = new Mesh(new CylinderGeometry(0.95, 0.95, 4.4, 28), once('cork', () => new MeshPhysicalMaterial({ color: '#c79b6b', roughness: 0.95 })))
-  cork.position.y = spec.H - 2.3
-  cap.add(cork)
+  const satin = new MeshPhysicalMaterial({ color: new Color(wine.capsule).multiplyScalar(0.72), roughness: 0.42, metalness: 0.25, specularIntensity: 0.45, side: DoubleSide })
+  const split = spec.H - 1.2, pts = spec.points.filter(([, y]) => y >= spec.foil - 0.01).map(([x, y]) => new Vector2(x, y))
+  const cut = (y) => new Vector2(radiusAt(spec, y), y), cap = new Group()
+  // The foil over a sparkling cork is thicker on top and creased down to the wire.
+  const lift = wine.wired ? 1.3 : 1.14, sleeve = (list) => wine.wired ? crumple(new LatheGeometry(finer(list), 144, Math.PI), spec.H * 0.885) : new LatheGeometry(list, 64)
+  g.add(new Mesh(sleeve([cut(spec.foil), ...pts.filter((p) => p.y > spec.foil && p.y < split), cut(split)]), satin))
+  if (wine.capsuleArt) {
+    const a = spec.foil + 0.02, b = spec.H - 2.9, tall = (b - a) / (2 * Math.PI * radiusAt(spec, (a + b) / 2)), map = canvasMap(drawCapsule(tall))
+    label(map, a, b, Math.PI * 2, 0, true)
+    ready = Promise.all([ready, loadImage(`/labels/${wine.capsuleArt}-logo.webp`).then((im) => redraw(map, drawCapsule(tall, im)))])
+  }
+  cap.add(new Mesh(sleeve([cut(split), ...pts.filter((p) => p.y > split && p.x > 0.4).map((p) => new Vector2(p.x + 0.02, split + (p.y - split) * lift)), new Vector2(0, split + 1.2 * lift + 0.01)]), satin))
   g.add(cap)
-  return { group: g, spec, wine, cap, glassMat }
+  return { group: g, spec, wine, cap, glassMat, ready }
 }
 
 const ANG = 64, RINGS = 18, DOME = 0.42
-export function makeGlass(styleKey, back, edge) {
-  const s = styles[styleKey], spec = glasses[s.glassware], table = bowlTable(spec), g = new Group()
+// s: how the drink looks, from look() in styles.js
+export function makeGlass(s, back, edge) {
+  const spec = glasses[s.glassware], table = bowlTable(spec), g = new Group()
   const crystal = crystalMaterial(edge)
   const shell = new Mesh(new LatheGeometry(glassPoints(spec), 72), crystal)
   shell.renderOrder = 3
